@@ -1,0 +1,24 @@
+package com.omnigestion.backend.product;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    @Autowired
+    private ProductService productService;
+
+    @GetMapping
+    public List<ProductDTO> getAllProducts () {
+        return productService.listActiveProducts();
+    }
+
+    @PostMapping
+    public ProductDTO createProduct(@RequestBody ProductDTO dto) {
+        return productService.createProduct(dto);
+    }
+}

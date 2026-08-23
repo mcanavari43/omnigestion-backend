@@ -21,6 +21,24 @@ public class ProductService {
                 .collect(Collectors.toList());
     }
 
+    public ProductDTO createProduct(ProductDTO dto) {
+        if (dto.getExternalCode() != null && productRepository.existsByExternalCode(dto.getExternalCode())) {
+            throw new IllegalArgumentException("Ya existe un producto con el mismo código externo");
+        }
+
+        Product product = new Product();
+        product.setExternalCode(dto.getExternalCode());
+        product.setName(dto.getName());
+        product.setDescription(dto.getDescription());
+        product.setSalePrice(dto.getSalePrice());
+        product.setCostPrice(dto.getCostPrice());
+        product.setImage(dto.getImage());
+        product.setActive(true);
+
+        Product saved = productRepository.save(product);
+        return toDTO(saved);
+    }
+
     private ProductDTO toDTO(Product product){
         ProductDTO dto = new ProductDTO();
         dto.setId(product.getId());
