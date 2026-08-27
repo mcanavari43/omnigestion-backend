@@ -13,6 +13,9 @@ public class ProductService {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private PriceHistoryRepository priceHistoryRepository;
+
     public List<ProductDTO> listActiveProducts(String search) {
         List<Product> products;
         if (search == null || search.isBlank()){
@@ -49,6 +52,13 @@ public class ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
+        if (!product.getSalePrice().equals(dto.getSalePrice())) {
+            registerPriceChange(product, "sale_price",product.getSalePrice(),dto.getSalePrice());
+        }
+        if (!product.getCostPrice().equals(dto.getCostPrice())) {
+            registerPriceChange(product, "sale_price",product.getCostPrice(),dto.getCostPrice());
+        }
+
         product.setName(dto.getName());
         product.setDescription(dto.getDescription());
         product.setSalePrice(dto.getSalePrice());
@@ -67,6 +77,15 @@ public class ProductService {
         product.setDeletionReason(reason);
 
         productRepository.save(product);
+    }
+
+    private void registerPriceChange(Product product, String type, Double previousValue, Double newValue) {
+        PriceHistory history = new PriceHistory();
+        history.setProduct(product);
+        history.setType(type);
+        history.setPreviousValue(previousValue);
+        history.setNewValue(newValue);
+        priceHistoryRepository.save(history);
     }
 
     private ProductDTO toDTO(Product product){
