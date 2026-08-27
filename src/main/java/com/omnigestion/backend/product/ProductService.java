@@ -13,10 +13,16 @@ public class ProductService {
     @Autowired
     private ProductRepository productRepository;
 
-    public List<ProductDTO> listActiveProducts() {
-        return productRepository.findAll()
-                .stream()
-                .filter(Product::getActive)
+    public List<ProductDTO> listActiveProducts(String search) {
+        List<Product> products;
+        if (search == null || search.isBlank()){
+            products = productRepository.findAll().stream()
+                    .filter(Product::getActive)
+                    .collect(Collectors.toList());
+        } else {
+            products = productRepository.searchActive(search);
+        }
+        return products.stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }

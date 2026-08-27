@@ -13,8 +13,8 @@ public class ProductController {
     private ProductService productService;
 
     @GetMapping
-    public List<ProductDTO> getAllProducts () {
-        return productService.listActiveProducts();
+    public List<ProductDTO> getAllProducts (@RequestParam(required = false) String search) {
+        return productService.listActiveProducts(search);
     }
 
     @PostMapping
