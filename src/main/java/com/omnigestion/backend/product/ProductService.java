@@ -53,6 +53,16 @@ public class ProductService {
         return toDTO(saved);
     }
 
+    public void deleteProduct(Long id,String reason) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
+
+        product.setActive(false);
+        product.setDeletionReason(reason);
+
+        productRepository.save(product);
+    }
+
     private ProductDTO toDTO(Product product){
         ProductDTO dto = new ProductDTO();
         dto.setId(product.getId());
