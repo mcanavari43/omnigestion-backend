@@ -39,6 +39,20 @@ public class ProductService {
         return toDTO(saved);
     }
 
+    public ProductDTO updateProduct(Long id,ProductDTO dto) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
+
+        product.setName(dto.getName());
+        product.setDescription(dto.getDescription());
+        product.setSalePrice(dto.getSalePrice());
+        product.setCostPrice(dto.getCostPrice());
+        product.setImage(dto.getImage());
+
+        Product saved = productRepository.save(product);
+        return toDTO(saved);
+    }
+
     private ProductDTO toDTO(Product product){
         ProductDTO dto = new ProductDTO();
         dto.setId(product.getId());
