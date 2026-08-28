@@ -2,6 +2,9 @@ package com.omnigestion.backend.product;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -20,6 +23,11 @@ public class ProductController {
     @PostMapping
     public ProductDTO createProduct(@RequestBody ProductDTO dto) {
         return productService.createProduct(dto);
+    }
+
+    @PostMapping("/{id}/image")
+    public ProductDTO uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return productService.uploadImage(id, file);
     }
 
     @PutMapping("/{id}")
