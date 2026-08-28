@@ -17,7 +17,7 @@ public class StockMovement {
 
     private Product product;
 
-    private String tpye;
+    private String type;
 
     private Integer quantity;
 
@@ -41,12 +41,12 @@ public class StockMovement {
         this.product = product;
     }
 
-    public String getTpye() {
-        return tpye;
+    public String getType() {
+        return type;
     }
 
-    public void setTpye(String tpye) {
-        this.tpye = tpye;
+    public void setType(String type) {
+        this.type = type;
     }
 
     public Integer getQuantity() {
