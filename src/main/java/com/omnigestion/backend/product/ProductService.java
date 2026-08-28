@@ -1,5 +1,7 @@
 package com.omnigestion.backend.product;
 
+import com.omnigestion.backend.stock.StockService;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,6 +23,9 @@ public class ProductService {
 
     @Autowired
     private PriceHistoryRepository priceHistoryRepository;
+
+    @Autowired
+    private StockService stockService;
 
     public List<ProductDTO> listActiveProducts(String search) {
         List<Product> products;
@@ -51,6 +56,8 @@ public class ProductService {
         product.setActive(true);
 
         Product saved = productRepository.save(product);
+
+        stockService.createInitialStock(saved, null);
         return toDTO(saved);
     }
 
