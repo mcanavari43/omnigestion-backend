@@ -1,0 +1,18 @@
+package com.omnigestion.backend.pos;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/sales")
+public class SaleController {
+
+    @Autowired
+    private SaleService saleService;
+
+    @PostMapping
+    public SaleDTO createSale(@RequestBody SaleDTO dto) {
+        return saleService.createSale(dto);
+    }
+
+}
