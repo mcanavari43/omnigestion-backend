@@ -51,6 +51,22 @@ public class StockService {
             return toDTO(saved);
         }
 
+        public List<StockDTO> listLowStock() {
+        return stockRepository.findLowStock().stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+        }
+
+        public StockDTO setMinimumQuantity(Long productId, Integer minimumQuantity) {
+            Stock stock = stockRepository.findByProductId(productId)
+                    .orElseThrow(() -> new IllegalArgumentException("Stock no encontrado para ese producto"));
+
+            stock.setMinimumQuantity(minimumQuantity);
+            Stock saved = stockRepository.save(stock);
+
+            return toDTO(saved);
+        }
+
         private StockDTO toDTO (Stock stock){
 
             StockDTO dto = new StockDTO();

@@ -17,13 +17,24 @@ public class StockController {
         return stockService.listStock();
     }
 
-    @PostMapping("/{productId}/movements")
+    @GetMapping("/low")
+    public List<StockDTO> getLowStock() {
+        return stockService.listLowStock();
+    }
 
+    @PostMapping("/{productId}/movements")
     public StockDTO adjustStock(
             @PathVariable Long productId,
             @RequestParam String type,
             @RequestParam Integer quantity,
-            @RequestParam String reason){
+            @RequestParam String reason) {
         return stockService.adjustStock(productId, type, quantity, reason);
+    }
+
+    @PutMapping("/{productId}/minimum")
+    public StockDTO setMinimumQuantity(
+            @PathVariable Long productId,
+            @RequestParam Integer minimumQuantity) {
+        return stockService.setMinimumQuantity(productId, minimumQuantity);
     }
 }
