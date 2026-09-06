@@ -68,4 +68,16 @@ ALTER TABLE stock_movement RENAME COLUMN tpye TO type;
 
 ---
 
-*Última actualización: 28/08/2026*
+## 6. Anotación de endpoint "flotando" sin método debajo, mal interpretada por Spring
+
+**Síntoma:** El endpoint `PUT /api/stock/{productId}/minimum` funcionaba, pero `POST /api/stock/{productId}/movements` devolvía `404 Not Found`, a pesar de que el método `adjustStock()` existía en el Controller.
+
+**Causa raíz:** No fue un error de lógica sino de tipeo al editar el archivo: la anotación `@PostMapping("/{productId}/movements")` quedó separada por una línea en blanco del método que le correspondía (`adjustStock`), y en su lugar terminó "adosada" al método siguiente (`setMinimumQuantity`), que ya tenía su propia anotación `@PutMapping`. Resultado: `setMinimumQuantity` quedó con dos anotaciones de mapeo (ambas apuntando a rutas distintas) y `adjustStock` quedó sin ninguna, por lo que Spring nunca lo registró como endpoint válido.
+
+**Solución:** Reordenar el archivo para que cada anotación esté inmediatamente arriba de su método correspondiente, sin líneas en blanco ni otro código en el medio.
+
+**Aprendizaje:** Las anotaciones de Spring se asocian por posición (la anotación aplica al elemento que sigue inmediatamente debajo). Un error de formato al pegar o reordenar código puede reasignar silenciosamente una anotación a otro método sin ningún error de compilación — el código compila perfecto, pero el comportamiento en tiempo de ejecución no es el esperado. Vale la pena revisar visualmente que cada método tenga exactamente las anotaciones que le corresponden, especialmente después de copiar/pegar bloques de código.
+
+---
+
+*Última actualización: 06/09/2026*
