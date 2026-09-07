@@ -22,4 +22,14 @@ public class SaleController {
         return saleService.listPendingOrders();
     }
 
+    @PostMapping("/pending-orders/{id}/deliver")
+    public void markAsDelivered(@PathVariable Long id) {
+        saleService.markAsDelivered(id);
+    }
+
+    @PostMapping("/pending-orders/{id}/cancel")
+    public void cancelPendingOrder(@PathVariable Long id) {
+        saleService.cancelPendingOrder(id);
+    }
+
 }

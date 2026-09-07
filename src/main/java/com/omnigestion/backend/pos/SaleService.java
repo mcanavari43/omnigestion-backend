@@ -75,6 +75,22 @@ public class SaleService
                 .collect(Collectors.toList());
     }
 
+    public void markAsDelivered(Long pendingOrderId) {
+        PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
+                .orElseThrow(() -> new IllegalArgumentException("Orden pendiente no encontrada"));
+
+        pendingOrder.setStatus("delivered");
+        pendingOrderRepository.save(pendingOrder);
+    }
+
+    public void cancelPendingOrder(Long pendingOrderId) {
+        PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
+                .orElseThrow(() -> new IllegalArgumentException("Pedido pendiente no encontrado"));
+
+        pendingOrder.setStatus("cancelled");
+        pendingOrderRepository.save(pendingOrder);
+    }
+
     private SaleDTO toDTO(Sale sale) {
         SaleDTO dto = new SaleDTO();
         dto.setId(sale.getId());
