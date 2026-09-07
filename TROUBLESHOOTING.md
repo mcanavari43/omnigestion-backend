@@ -80,4 +80,28 @@ ALTER TABLE stock_movement RENAME COLUMN tpye TO type;
 
 ---
 
-*Última actualización: 06/09/2026*
+## 7. Endpoint faltante `@RequestMapping` en el Controller
+
+**Síntoma:** Todos los endpoints de `UserController` devolvían `404 Not Found`, a pesar de que la aplicación arrancaba sin errores y los métodos existían.
+
+**Causa raíz:** Faltaba la anotación `@RequestMapping("/api/users")` a nivel de clase. Sin ella, cada método quedó mapeado a su ruta "suelta" (`/`, `/login`, etc.) en vez de bajo el prefijo `/api/users` esperado.
+
+**Solución:** Agregar `@RequestMapping("/api/users")` junto a `@RestController`, arriba de la declaración de la clase.
+
+**Aprendizaje:** A diferencia de una anotación mal ubicada dentro de la clase (que Spring detecta como conflicto), la ausencia total de `@RequestMapping` no genera ningún error en el arranque. Vale la pena verificar esta anotación como primer chequeo ante cualquier 404 inesperado en un Controller nuevo.
+
+---
+
+## 8. Contraseñas guardadas en texto plano (pendiente de resolver)
+
+**Estado:** Pendiente, identificado conscientemente durante el desarrollo del módulo Usuarios.
+
+**Descripción:** El campo `passwordHash` en `User` actualmente almacena la contraseña sin ningún tipo de encriptación. Se decidió posponer la implementación de `BCryptPasswordEncoder` (Spring Security) para priorizar completar la funcionalidad end-to-end de los 5 módulos antes de la fecha de entrega.
+
+**Riesgo:** En un entorno de producción real, esto expondría las contraseñas de los usuarios en caso de acceso no autorizado a la base de datos. No es aceptable para un sistema real, pero se documenta como decisión consciente de alcance para el prototipo académico v1.0.
+
+**Trabajo futuro:** Implementar `BCryptPasswordEncoder` antes de cualquier despliegue fuera de un entorno de desarrollo local. Se actualizará en uno de los próximos commits.
+
+---
+
+*Última actualización: 07/09/2026*
