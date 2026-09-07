@@ -13,11 +13,6 @@ public class ExpenseController {
     @Autowired
     private ExpenseService expenseService;
 
-    @GetMapping
-    public List<ExpenseDTO> listExpenses() {
-        return expenseService.listExpenses();
-    }
-
     @PostMapping
     public ExpenseDTO createExpense(@RequestBody ExpenseDTO dto) {
         return expenseService.createExpense(dto);
