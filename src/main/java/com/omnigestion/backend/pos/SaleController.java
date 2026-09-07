@@ -3,6 +3,8 @@ package com.omnigestion.backend.pos;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/sales")
 public class SaleController {
@@ -13,6 +15,11 @@ public class SaleController {
     @PostMapping
     public SaleDTO createSale(@RequestBody SaleDTO dto) {
         return saleService.createSale(dto);
+    }
+
+    @GetMapping("/pending-orders")
+    public List<PendingOrderDTO> getPendingOrders() {
+        return saleService.listPendingOrders();
     }
 
 }

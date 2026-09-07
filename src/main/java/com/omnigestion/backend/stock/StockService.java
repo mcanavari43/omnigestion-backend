@@ -67,6 +67,13 @@ public class StockService {
             return toDTO(saved);
         }
 
+        public boolean checkAvailability(Long productId, Integer quantity) {
+            Stock stock = stockRepository.findByProductId(productId)
+                    .orElseThrow(() -> new IllegalArgumentException("Stock no encontrado para ese producto"));
+
+            return stock.getCurrentQuantity() >= quantity;
+        }
+
         private StockDTO toDTO (Stock stock){
 
             StockDTO dto = new StockDTO();

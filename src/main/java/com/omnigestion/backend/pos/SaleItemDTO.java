@@ -6,6 +6,12 @@ public class SaleItemDTO {
     private Integer quantity;
     private Double unitPrice;
 
+    private String customerName;
+    private String customerPhone;
+    private String estimatedArrivalDate;
+
+    private boolean pendingOrder;
+
     public Long getProductId() {
         return productId;
     }
@@ -28,5 +34,37 @@ public class SaleItemDTO {
 
     public void setUnitPrice(Double unitPrice) {
         this.unitPrice = unitPrice;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public String getCustomerPhone() {
+        return customerPhone;
+    }
+
+    public void setCustomerPhone(String customerPhone) {
+        this.customerPhone = customerPhone;
+    }
+
+    public String getEstimatedArrivalDate() {
+        return estimatedArrivalDate;
+    }
+
+    public void setEstimatedArrivalDate(String estimatedArrivalDate) {
+        this.estimatedArrivalDate = estimatedArrivalDate;
+    }
+
+    public boolean isPendingOrder() {
+        return pendingOrder;
+    }
+
+    public void setPendingOrder(boolean pendingOrder) {
+        this.pendingOrder = pendingOrder;
     }
 }

@@ -6,6 +6,7 @@ import com.omnigestion.backend.stock.StockService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
@@ -13,7 +14,7 @@ import java.util.stream.Collectors;
 public class SaleService
 {
     @Autowired
-    private SaleRepository SaleRepository;
+    private SaleRepository saleRepository;
 
     @Autowired
     private ProductRepository productRepository;
@@ -21,14 +22,22 @@ public class SaleService
     @Autowired
     private StockService stockService;
 
+    @Autowired
+    private SaleItemRepository saleItemRepository;
+
+    @Autowired
+    private PendingOrderRepository pendingOrderRepository;
+
     public SaleDTO createSale(SaleDTO dto) {
         Sale sale = new Sale();
-        List<SaleItem> items = new ArrayList<>();
+        List<SaleItem> confirmedItems = new ArrayList<>();
         double total = 0;
 
         for (SaleItemDTO itemDto : dto.getItems()) {
             Product product = productRepository.findById(itemDto.getProductId())
                     .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
+
+            boolean hasStock = stockService.checkAvailability(product.getId(), itemDto.getQuantity());
 
             SaleItem item = new SaleItem();
             item.setSale(sale);
@@ -36,17 +45,34 @@ public class SaleService
             item.setQuantity(itemDto.getQuantity());
             item.setUnitPrice(product.getSalePrice());
 
-            items.add(item);
-            total += product.getSalePrice() * itemDto.getQuantity();
+            if (hasStock) {
+                confirmedItems.add(item);
+                total += product.getSalePrice() * itemDto.getQuantity();
+                stockService.adjustStock(product.getId(), "out", itemDto.getQuantity(), "venta");
+            } else {
+                item.setSale(null);
+                SaleItem savedPendingItem = saleItemRepository.save(item);
 
-            stockService.adjustStock(product.getId(), "out", itemDto.getQuantity(), "venta");
+                PendingOrder pendingOrder = new PendingOrder();
+                pendingOrder.setSaleItem(savedPendingItem);
+                pendingOrder.setCustomerName(itemDto.getCustomerName());
+                pendingOrder.setCustomerPhone(itemDto.getCustomerPhone());
+                pendingOrder.setEstimatedArrivalDate(LocalDate.parse(itemDto.getEstimatedArrivalDate()));
+                pendingOrderRepository.save(pendingOrder);
+            }
         }
 
-        sale.setItems(items);
+        sale.setItems(confirmedItems);
         sale.setTotal(total);
 
-        Sale saved = SaleRepository.save(sale);
+        Sale saved = saleRepository.save(sale);
         return toDTO(saved);
+    }
+
+    public List<PendingOrderDTO> listPendingOrders() {
+        return pendingOrderRepository.findAll().stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
     }
 
     private SaleDTO toDTO(Sale sale) {
@@ -61,6 +87,19 @@ public class SaleService
             itemDto.setUnitPrice(item.getUnitPrice());
             return itemDto;
         }).collect(Collectors.toList()));
+        return dto;
+    }
+
+    private PendingOrderDTO toDTO(PendingOrder pendingOrder) {
+        PendingOrderDTO dto = new PendingOrderDTO();
+        dto.setId(pendingOrder.getId());
+        dto.setProductId(pendingOrder.getSaleItem().getProduct().getId());
+        dto.setProductName(pendingOrder.getSaleItem().getProduct().getName());
+        dto.setQuantity(pendingOrder.getSaleItem().getQuantity());
+        dto.setCustomerName(pendingOrder.getCustomerName());
+        dto.setCustomerPhone(pendingOrder.getCustomerPhone());
+        dto.setEstimatedArrivalDate(pendingOrder.getEstimatedArrivalDate().toString());
+        dto.setStatus(pendingOrder.getStatus());
         return dto;
     }
 }
