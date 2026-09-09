@@ -35,6 +35,16 @@ public class UserController {
         return userService.toggleActive(id, active);
     }
 
+    @PutMapping("/{id}/permissions")
+    public void setPermissions(@PathVariable Long id, @RequestBody List<Long> actionIds) {
+        userService.setPermissions(id, actionIds);
+    }
+
+    @GetMapping("/{id}/permissions")
+    public List<ActionDTO> getPermissions(@PathVariable Long id) {
+        return userService.getUserPermissions(id);
+    }
+
     @DeleteMapping("/{id}")
     public void deleteUser(@PathVariable Long id, @RequestParam String reason) {
         userService.deleteUser(id, reason);

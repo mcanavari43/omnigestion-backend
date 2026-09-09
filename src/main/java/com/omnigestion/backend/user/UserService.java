@@ -11,6 +11,13 @@ public class UserService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private UserPermissionRepository userPermissionRepository;
+
+    @Autowired
+    private ActionRepository actionRepository;
+
+
     public UserDTO createUser(UserDTO dto, String password) {
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("Username already exists");
@@ -61,6 +68,46 @@ public class UserService {
         return userRepository.findAll().stream()
                 .filter(u -> !u.getDeleted())
                 .map(this::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    public void setPermissions(Long userId, List<Long> actionIds) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        List<UserPermission> existing = userPermissionRepository.findByUserId(userId);
+        userPermissionRepository.deleteAll(existing);
+
+        for (Long actionId : actionIds) {
+            Action action = actionRepository.findById(actionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Acción no encontrada"));
+
+            UserPermission permission = new UserPermission();
+            permission.setUser(user);
+            permission.setAction(action);
+            userPermissionRepository.save(permission);
+        }
+    }
+
+    public boolean hasPermission(Long userId, String actionCode) {
+        if (userRepository.findById(userId).map(u -> u.getRole().equals("owner")).orElse(false)) {
+            return true;
+        }
+
+        return userPermissionRepository.findByUserId(userId).stream()
+                .anyMatch(p -> p.getAction().getCode().equals(actionCode));
+    }
+
+    public List<ActionDTO> getUserPermissions(Long userId) {
+        return userPermissionRepository.findByUserId(userId).stream()
+                .map(p -> {
+                    ActionDTO dto = new ActionDTO();
+                    dto.setId(p.getAction().getId());
+                    dto.setCode(p.getAction().getCode());
+                    dto.setModule(p.getAction().getModule());
+                    dto.setDescription(p.getAction().getDescription());
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 
