@@ -65,6 +65,11 @@ public class ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
+        if (dto.getExternalCode() != null && !dto.getExternalCode().equals(product.getExternalCode())
+                && productRepository.existsByExternalCode(dto.getExternalCode())) {
+            throw new IllegalArgumentException("Ya existe un producto con ese código externo");
+        }
+
         if (!product.getSalePrice().equals(dto.getSalePrice())) {
             registerPriceChange(product, "sale_price",product.getSalePrice(),dto.getSalePrice());
         }
@@ -73,6 +78,7 @@ public class ProductService {
         }
 
         product.setName(dto.getName());
+        product.setExternalCode(dto.getExternalCode());
         product.setDescription(dto.getDescription());
         product.setSalePrice(dto.getSalePrice());
         product.setCostPrice(dto.getCostPrice());
