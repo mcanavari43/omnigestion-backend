@@ -87,7 +87,7 @@ public class ProductService {
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
         try {
-            String uploadDir = "./upload/products";
+            String uploadDir = "./uploads/products";
             Files.createDirectories(Paths.get(uploadDir));
 
             String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
