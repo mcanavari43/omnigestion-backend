@@ -9,6 +9,7 @@ public class SaleItemDTO {
     private String customerName;
     private String customerPhone;
     private String estimatedArrivalDate;
+    private String paymentMethod;
 
     private boolean pendingOrder;
 

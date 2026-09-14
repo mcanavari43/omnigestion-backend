@@ -30,6 +30,8 @@ public class SaleService
 
     public SaleDTO createSale(SaleDTO dto) {
         Sale sale = new Sale();
+        sale.setPaymentMethod(dto.getPaymentMethod() != null ? dto.getPaymentMethod() : "cash");
+
         List<SaleItem> confirmedItems = new ArrayList<>();
         double total = 0;
 
@@ -96,6 +98,7 @@ public class SaleService
         dto.setId(sale.getId());
         dto.setTotal(sale.getTotal());
         dto.setStatus(sale.getStatus());
+        dto.setPaymentMethod(sale.getPaymentMethod());
         dto.setItems(sale.getItems().stream().map(item -> {
             SaleItemDTO itemDto = new SaleItemDTO();
             itemDto.setProductId(item.getProduct().getId());

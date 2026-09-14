@@ -7,9 +7,18 @@ public class SaleDTO {
     private Long id;
     private Double total;
     private String status;
+    private String paymentMethod;
 
     public Long getId() {
         return id;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
     }
 
     public void setId(Long id) {
