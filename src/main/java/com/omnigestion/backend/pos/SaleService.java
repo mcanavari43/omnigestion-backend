@@ -39,21 +39,42 @@ public class SaleService
             Product product = productRepository.findById(itemDto.getProductId())
                     .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
-            boolean hasStock = stockService.checkAvailability(product.getId(), itemDto.getQuantity());
+            int availableStock = stockService.getAvailableQuantity(product.getId());
+            int requestedQuantity = itemDto.getQuantity();
 
-            SaleItem item = new SaleItem();
-            item.setSale(sale);
-            item.setProduct(product);
-            item.setQuantity(itemDto.getQuantity());
-            item.setUnitPrice(product.getSalePrice());
+            boolean split = itemDto.getSplitSale() != null && itemDto.getSplitSale();
 
-            if (hasStock) {
-                confirmedItems.add(item);
-                total += product.getSalePrice() * itemDto.getQuantity();
-                stockService.adjustStock(product.getId(), "out", itemDto.getQuantity(), "venta");
+            int quantityToSell;
+            int quantityPending;
+
+            if (availableStock >= requestedQuantity) {
+                quantityToSell = requestedQuantity;
+                quantityPending = 0;
+            } else if (split) {
+                quantityToSell = availableStock;
+                quantityPending = requestedQuantity - availableStock;
             } else {
-                item.setSale(null);
-                SaleItem savedPendingItem = saleItemRepository.save(item);
+                quantityToSell = 0;
+                quantityPending = requestedQuantity;
+            }
+
+            if (quantityToSell > 0) {
+                SaleItem item = new SaleItem();
+                item.setSale(sale);
+                item.setProduct(product);
+                item.setQuantity(quantityToSell);
+                item.setUnitPrice(product.getSalePrice());
+                confirmedItems.add(item);
+                total += product.getSalePrice() * quantityToSell;
+                stockService.adjustStock(product.getId(), "out", quantityToSell, "venta");
+            }
+
+            if (quantityPending > 0) {
+                SaleItem pendingItem = new SaleItem();
+                pendingItem.setProduct(product);
+                pendingItem.setQuantity(quantityPending);
+                pendingItem.setUnitPrice(product.getSalePrice());
+                SaleItem savedPendingItem = saleItemRepository.save(pendingItem);
 
                 PendingOrder pendingOrder = new PendingOrder();
                 pendingOrder.setSaleItem(savedPendingItem);

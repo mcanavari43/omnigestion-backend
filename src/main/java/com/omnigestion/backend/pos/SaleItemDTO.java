@@ -9,7 +9,17 @@ public class SaleItemDTO {
     private String customerName;
     private String customerPhone;
     private String estimatedArrivalDate;
-    private String paymentMethod;
+
+    public Boolean getSplitSale() {
+        return splitSale;
+    }
+
+    public void setSplitSale(Boolean splitSale) {
+        this.splitSale = splitSale;
+    }
+
+    private Boolean splitSale;
+
 
     private boolean pendingOrder;
 

@@ -74,6 +74,12 @@ public class StockService {
             return stock.getCurrentQuantity() >= quantity;
         }
 
+        public int getAvailableQuantity(Long productId) {
+            return stockRepository.findByProductId(productId)
+                .map(Stock::getCurrentQuantity)
+                .orElse(0);
+        }
+
         private StockDTO toDTO (Stock stock){
 
             StockDTO dto = new StockDTO();
