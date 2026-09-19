@@ -2,10 +2,16 @@ package com.omnigestion.backend.expense;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -95,6 +101,27 @@ public class ExpenseService {
                 .filter(e -> toDate == null || !e.getDate().isAfter(LocalDate.parse(toDate)))
                 .map(this::toDTO)
                 .collect(Collectors.toList());
+    }
+
+    public ExpenseDTO uploadReceipt(Long id, MultipartFile file) {
+        Expense expense = expenseRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Gasto no encontrado"));
+
+        try {
+            String uploadDir = "./uploads/expenses";
+            Files.createDirectories(Paths.get(uploadDir));
+
+            String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
+            Path filePath = Paths.get(uploadDir, filename);
+            Files.copy(file.getInputStream(), filePath);
+
+            expense.setReceiptImage(filename);
+            Expense saved = expenseRepository.save(expense);
+            return toDTO(saved);
+
+        } catch (IOException e) {
+            throw new RuntimeException("Error al guardar el comprobante", e);
+        }
     }
 
     public Map<String, Double> getTotalsByCategory() {

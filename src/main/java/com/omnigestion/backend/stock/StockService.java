@@ -86,6 +86,7 @@ public class StockService {
             dto.setId(stock.getId());
             dto.setProductId(stock.getProduct().getId());
             dto.setProductName(stock.getProduct().getName());
+            dto.setProductImage(stock.getProduct().getImage());
             dto.setCurrentQuantity(stock.getCurrentQuantity());
             dto.setMinimumQuantity(stock.getMinimumQuantity());
 

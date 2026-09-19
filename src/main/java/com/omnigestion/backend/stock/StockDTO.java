@@ -6,6 +6,7 @@ public class StockDTO {
     private String productName;
     private Integer currentQuantity;
     private Integer minimumQuantity;
+    private String productImage;
 
     public Long getId() {
         return id;
@@ -45,5 +46,13 @@ public class StockDTO {
 
     public void setMinimumQuantity(Integer minimumQuantity) {
         this.minimumQuantity = minimumQuantity;
+    }
+
+    public String getProductImage() {
+        return productImage;
+    }
+
+    public void setProductImage(String productImage) {
+        this.productImage = productImage;
     }
 }

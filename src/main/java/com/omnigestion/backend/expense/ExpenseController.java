@@ -3,9 +3,9 @@ package com.omnigestion.backend.expense;
 import com.omnigestion.backend.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/expenses")
@@ -35,6 +35,11 @@ public class ExpenseController {
             throw new RuntimeException("No tiene permiso para registrar gastos");
         }
         return expenseService.createExpense(dto);
+    }
+
+    @PostMapping("/{id}/receipt")
+    public ExpenseDTO uploadReceipt(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return expenseService.uploadReceipt(id, file);
     }
 
 }
