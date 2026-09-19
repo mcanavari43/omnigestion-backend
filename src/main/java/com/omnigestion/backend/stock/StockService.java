@@ -25,6 +25,7 @@ public class StockService {
 
     public List<StockDTO> listStock() {
         return stockRepository.findAll().stream()
+                .filter(stock -> stock.getProduct().getActive())
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }
