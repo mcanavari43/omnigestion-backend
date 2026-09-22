@@ -1,5 +1,6 @@
 package com.omnigestion.backend.user;
 
+import com.omnigestion.backend.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +11,9 @@ import java.util.stream.Collectors;
 public class UserService {
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @Autowired
     private UserPermissionRepository userPermissionRepository;
@@ -42,7 +46,9 @@ public class UserService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
 
-        return toDTO(user);
+        UserDTO dto = toDTO(user);
+        dto.setToken(jwtUtil.generateToken(user.getId(), user.getUsername()));
+        return dto;
     }
 
     public UserDTO toggleActive(Long id, boolean active) {

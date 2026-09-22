@@ -1,5 +1,6 @@
 package com.omnigestion.backend.expense;
 
+import com.omnigestion.backend.ForbiddenException;
 import com.omnigestion.backend.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -24,7 +25,7 @@ public class ExpenseController {
             @RequestParam(required = false) String toDate,
             @RequestHeader("X-User-Id") Long userId) {
         if (!userService.hasPermission(userId, "expense.view")) {
-            throw new RuntimeException("No tiene permiso para ver gastos");
+            throw new ForbiddenException("No tiene permiso para registrar gastos");
         }
         return expenseService.filterExpenses(category, fromDate, toDate);
     }
@@ -32,7 +33,7 @@ public class ExpenseController {
     @PostMapping
     public ExpenseDTO createExpense(@RequestBody ExpenseDTO dto, @RequestHeader("X-User-Id") Long userId) {
         if (!userService.hasPermission(userId, "expense.create")) {
-            throw new RuntimeException("No tiene permiso para registrar gastos");
+            throw new ForbiddenException("No tiene permiso para registrar gastos");
         }
         return expenseService.createExpense(dto);
     }

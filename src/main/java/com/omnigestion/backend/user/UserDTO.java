@@ -6,6 +6,15 @@ public class UserDTO {
     private String username;
     private String role;
     private Boolean active;
+    private String token;
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
+    }
 
     public Long getId() {
         return id;
