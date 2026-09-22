@@ -2,6 +2,7 @@ package com.omnigestion.backend.expense;
 
 import com.omnigestion.backend.ForbiddenException;
 import com.omnigestion.backend.user.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,17 +24,19 @@ public class ExpenseController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String fromDate,
             @RequestParam(required = false) String toDate,
-            @RequestHeader("X-User-Id") Long userId) {
+            HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
         if (!userService.hasPermission(userId, "expense.view")) {
-            throw new ForbiddenException("No tiene permiso para registrar gastos");
+            throw new com.omnigestion.backend.ForbiddenException("No tiene permiso para ver gastos");
         }
         return expenseService.filterExpenses(category, fromDate, toDate);
     }
 
     @PostMapping
-    public ExpenseDTO createExpense(@RequestBody ExpenseDTO dto, @RequestHeader("X-User-Id") Long userId) {
+    public ExpenseDTO createExpense(@RequestBody ExpenseDTO dto, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
         if (!userService.hasPermission(userId, "expense.create")) {
-            throw new ForbiddenException("No tiene permiso para registrar gastos");
+            throw new com.omnigestion.backend.ForbiddenException("No tiene permiso para registrar gastos");
         }
         return expenseService.createExpense(dto);
     }
