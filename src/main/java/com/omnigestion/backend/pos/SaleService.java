@@ -92,6 +92,18 @@ public class SaleService
         return toDTO(saved);
     }
 
+    public List<SaleDTO> listSales() {
+        return saleRepository.findAll().stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    public SaleDTO getSaleById(Long id) {
+        Sale sale = saleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Venta no encontrada"));
+        return toDTO(sale);
+    }
+
     public List<PendingOrderDTO> listPendingOrders() {
         return pendingOrderRepository.findAll().stream()
                 .map(this::toDTO)
@@ -120,9 +132,11 @@ public class SaleService
         dto.setTotal(sale.getTotal());
         dto.setStatus(sale.getStatus());
         dto.setPaymentMethod(sale.getPaymentMethod());
+        dto.setDate(sale.getDate().toString());
         dto.setItems(sale.getItems().stream().map(item -> {
             SaleItemDTO itemDto = new SaleItemDTO();
             itemDto.setProductId(item.getProduct().getId());
+            itemDto.setProductName(item.getProduct().getName());
             itemDto.setQuantity(item.getQuantity());
             itemDto.setUnitPrice(item.getUnitPrice());
             return itemDto;

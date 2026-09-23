@@ -17,6 +17,16 @@ public class SaleController {
         return saleService.createSale(dto);
     }
 
+    @GetMapping
+    public List<SaleDTO> getAllSales() {
+        return saleService.listSales();
+    }
+
+    @GetMapping("/{id}")
+    public SaleDTO getSaleById(@PathVariable Long id) {
+        return saleService.getSaleById(id);
+    }
+
     @GetMapping("/pending-orders")
     public List<PendingOrderDTO> getPendingOrders() {
         return saleService.listPendingOrders();

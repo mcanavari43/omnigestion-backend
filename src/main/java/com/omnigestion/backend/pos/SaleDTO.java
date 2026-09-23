@@ -8,6 +8,15 @@ public class SaleDTO {
     private Double total;
     private String status;
     private String paymentMethod;
+    private String date;
+
+    public String getDate() {
+        return date;
+    }
+
+    public void setDate(String date) {
+        this.date = date;
+    }
 
     public Long getId() {
         return id;

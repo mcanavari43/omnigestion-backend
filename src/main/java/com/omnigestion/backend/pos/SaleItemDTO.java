@@ -5,10 +5,18 @@ public class SaleItemDTO {
     private Long productId;
     private Integer quantity;
     private Double unitPrice;
-
+    private String productName;
     private String customerName;
     private String customerPhone;
     private String estimatedArrivalDate;
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public void setProductName(String productName) {
+        this.productName = productName;
+    }
 
     public Boolean getSplitSale() {
         return splitSale;
