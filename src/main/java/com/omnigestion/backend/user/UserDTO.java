@@ -1,5 +1,7 @@
 package com.omnigestion.backend.user;
 
+import java.util.List;
+
 public class UserDTO {
     private Long id;
     private String name;
@@ -7,6 +9,14 @@ public class UserDTO {
     private String role;
     private Boolean active;
     private String token;
+    private List<String> permissions;
+
+    public List<String> getPermissions() {
+        return permissions;
+    }
+    public void setPermissions(List<String> permissions) {
+        this.permissions = permissions;
+    }
 
     public String getToken() {
         return token;

@@ -48,7 +48,7 @@ public class UserService {
 
         UserDTO dto = toDTO(user);
         dto.setToken(jwtUtil.generateToken(user.getId(), user.getUsername()));
-        return dto;
+        dto.setPermissions(getUserPermissions(user.getId()).stream().map(ActionDTO::getCode).collect(Collectors.toList()));        return dto;
     }
 
     public UserDTO toggleActive(Long id, boolean active) {
