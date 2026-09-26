@@ -1,5 +1,7 @@
 package com.omnigestion.backend.user;
 
+import com.omnigestion.backend.ForbiddenException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,8 +14,16 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    private void requireOwner(HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (userId == null || !userService.isOwner(userId)) {
+            throw new ForbiddenException("Solo el Dueño puede gestionar usuarios");
+        }
+    }
+
     @GetMapping
-    public List<UserDTO> getAllUsers() {
+    public List<UserDTO> getAllUsers(HttpServletRequest request) {
+        requireOwner(request);
         return userService.listUsers();
     }
 
@@ -31,22 +41,26 @@ public class UserController {
     }
 
     @PutMapping("/{id}/status")
-    public UserDTO toggleActive(@PathVariable Long id, @RequestParam boolean active) {
+    public UserDTO toggleActive(@PathVariable Long id, @RequestParam boolean active, HttpServletRequest request) {
+        requireOwner(request);
         return userService.toggleActive(id, active);
     }
 
     @PutMapping("/{id}/permissions")
-    public void setPermissions(@PathVariable Long id, @RequestBody List<Long> actionIds) {
+    public void setPermissions(@PathVariable Long id, @RequestBody List<Long> actionIds, HttpServletRequest request) {
+        requireOwner(request);
         userService.setPermissions(id, actionIds);
     }
 
     @GetMapping("/{id}/permissions")
-    public List<ActionDTO> getPermissions(@PathVariable Long id) {
+    public List<ActionDTO> getPermissions(@PathVariable Long id, HttpServletRequest request) {
+        requireOwner(request);
         return userService.getUserPermissions(id);
     }
 
     @DeleteMapping("/{id}")
-    public void deleteUser(@PathVariable Long id, @RequestParam String reason) {
+    public void deleteUser(@PathVariable Long id, @RequestParam String reason, HttpServletRequest request) {
+        requireOwner(request);
         userService.deleteUser(id, reason);
     }
 

@@ -77,6 +77,10 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
+    public boolean isOwner(Long userId) {
+        return userRepository.findById(userId).map(u -> u.getRole().equals("owner")).orElse(false);
+    }
+
     public void setPermissions(Long userId, List<Long> actionIds) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
