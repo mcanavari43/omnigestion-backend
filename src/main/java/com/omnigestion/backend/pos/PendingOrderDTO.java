@@ -10,6 +10,15 @@ public class PendingOrderDTO {
     private String customerPhone;
     private String estimatedArrivalDate;
     private String status;
+    private Double unitPrice;
+
+    public Double getUnitPrice() {
+        return unitPrice;
+    }
+
+    public void setUnitPrice(Double unitPrice) {
+        this.unitPrice = unitPrice;
+    }
 
     public Long getId() {
         return id;

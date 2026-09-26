@@ -85,6 +85,10 @@ public class SaleService
             }
         }
 
+        if (confirmedItems.isEmpty()) {
+            return null;
+        }
+
         sale.setItems(confirmedItems);
         sale.setTotal(total);
 
@@ -110,12 +114,23 @@ public class SaleService
                 .collect(Collectors.toList());
     }
 
-    public void markAsDelivered(Long pendingOrderId) {
+    public SaleDTO markAsDelivered(Long pendingOrderId, String paymentMethod) {
         PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
                 .orElseThrow(() -> new IllegalArgumentException("Orden pendiente no encontrada"));
 
         pendingOrder.setStatus("delivered");
         pendingOrderRepository.save(pendingOrder);
+
+        SaleItem saleItem = pendingOrder.getSaleItem();
+
+        Sale sale = new Sale();
+        sale.setPaymentMethod(paymentMethod != null ? paymentMethod : "cash");
+        saleItem.setSale(sale);
+        sale.setItems(List.of(saleItem));
+        sale.setTotal(saleItem.getUnitPrice() * saleItem.getQuantity());
+
+        Sale saved = saleRepository.save(sale);
+        return toDTO(saved);
     }
 
     public void cancelPendingOrder(Long pendingOrderId) {
@@ -150,6 +165,7 @@ public class SaleService
         dto.setProductId(pendingOrder.getSaleItem().getProduct().getId());
         dto.setProductName(pendingOrder.getSaleItem().getProduct().getName());
         dto.setQuantity(pendingOrder.getSaleItem().getQuantity());
+        dto.setUnitPrice(pendingOrder.getSaleItem().getUnitPrice());
         dto.setCustomerName(pendingOrder.getCustomerName());
         dto.setCustomerPhone(pendingOrder.getCustomerPhone());
         dto.setEstimatedArrivalDate(pendingOrder.getEstimatedArrivalDate().toString());
