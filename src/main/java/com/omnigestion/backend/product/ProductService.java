@@ -48,7 +48,7 @@ public class ProductService {
 
         Product product = new Product();
         product.setExternalCode(dto.getExternalCode());
-        product.setName(dto.getName());
+        product.setName(dto.getName().toLowerCase().trim());
         product.setDescription(dto.getDescription());
         product.setSalePrice(dto.getSalePrice());
         product.setCostPrice(dto.getCostPrice());
@@ -77,7 +77,7 @@ public class ProductService {
             registerPriceChange(product, "sale_price",product.getCostPrice(),dto.getCostPrice());
         }
 
-        product.setName(dto.getName());
+        product.setName(dto.getName().toLowerCase().trim());
         product.setExternalCode(dto.getExternalCode());
         product.setDescription(dto.getDescription());
         product.setSalePrice(dto.getSalePrice());
