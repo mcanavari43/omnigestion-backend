@@ -28,7 +28,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         if (path.equals("/api/users/login")
-                || (path.equals("/api/users") && request.getMethod().equals("POST"))
                 || path.startsWith("/uploads/")) {
             filterChain.doFilter(request, response);
             return;

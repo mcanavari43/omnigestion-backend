@@ -28,11 +28,12 @@ public class UserController {
     }
 
     @PostMapping
-    public UserDTO createUser(@RequestBody Map<String, String> request) {
+    public UserDTO createUser(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        requireOwner(request);
         UserDTO dto = new UserDTO();
-        dto.setName(request.get("name"));
-        dto.setUsername(request.get("username"));
-        return userService.createUser(dto, request.get("password"));
+        dto.setName(body.get("name"));
+        dto.setUsername(body.get("username"));
+        return userService.createUser(dto, body.get("password"));
     }
 
     @PostMapping("/login")
