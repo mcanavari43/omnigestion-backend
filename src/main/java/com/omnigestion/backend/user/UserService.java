@@ -2,6 +2,7 @@ package com.omnigestion.backend.user;
 
 import com.omnigestion.backend.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,6 +22,8 @@ public class UserService {
     @Autowired
     private ActionRepository actionRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     public UserDTO createUser(UserDTO dto, String password) {
         if (userRepository.existsByUsername(dto.getUsername())) {
@@ -29,7 +32,7 @@ public class UserService {
         User user = new User();
         user.setName(dto.getName());
         user.setUsername(dto.getUsername());
-        user.setPasswordHash(password);
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole("employee");
         user.setActive(true);
         user.setDeleted(false);
@@ -39,16 +42,31 @@ public class UserService {
     }
 
     public UserDTO login(String username, String password) {
-        User user = userRepository.findAll().stream()
-                .filter(u -> u.getUsername().equals(username))
-                .filter(u -> u.getPasswordHash().equals(password))
-                .filter(User::getActive)
-                .findFirst()
+        User user = userRepository.findByUsername(username)
+                .filter(u -> Boolean.TRUE.equals(u.getActive()))
+                .filter(u -> passwordMatches(u, password))
                 .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
 
         UserDTO dto = toDTO(user);
         dto.setToken(jwtUtil.generateToken(user.getId(), user.getUsername()));
         dto.setPermissions(getUserPermissions(user.getId()).stream().map(ActionDTO::getCode).collect(Collectors.toList()));        return dto;
+    }
+
+    private boolean passwordMatches(User user, String rawPassword) {
+        String stored = user.getPasswordHash();
+        if (stored == null || rawPassword == null) {
+            return false;
+        }
+        if (stored.startsWith("$2")) {
+            return passwordEncoder.matches(rawPassword, stored);
+        }
+        // Legacy plain-text password: on a successful match, migrate it to BCrypt
+        if (!stored.equals(rawPassword)) {
+            return false;
+        }
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        userRepository.save(user);
+        return true;
     }
 
     public UserDTO toggleActive(Long id, boolean active) {

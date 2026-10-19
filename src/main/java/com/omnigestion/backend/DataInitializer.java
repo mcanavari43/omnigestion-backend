@@ -4,23 +4,32 @@ import com.omnigestion.backend.user.Action;
 import com.omnigestion.backend.user.ActionRepository;
 import com.omnigestion.backend.user.User;
 import com.omnigestion.backend.user.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
+
     @Autowired
     private ActionRepository actionRepository;
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Value("${app.owner.name:Juan Perez}")
     private String ownerName;
@@ -67,23 +76,35 @@ public class DataInitializer implements CommandLineRunner {
 
     private void ensureOwnerExists() {
         boolean hasOwner = userRepository.findAll().stream()
-                .anyMatch(u -> "owner".equals(u.getRole()) && !Boolean.TRUE.equals(u.getDeleted()));
-        if (hasOwner) return;
+                .anyMatch(u -> "owner".equals(u.getRole())
+                        && Boolean.TRUE.equals(u.getActive())
+                        && !Boolean.TRUE.equals(u.getDeleted()));
+        if (hasOwner) {
+            log.info("Owner already present, skipping owner initialization");
+            return;
+        }
 
-        User user = userRepository.findAll().stream()
-                .filter(u -> ownerUsername.equals(u.getUsername()))
-                .findFirst()
-                .orElseGet(() -> {
-                    User created = new User();
-                    created.setName(ownerName);
-                    created.setUsername(ownerUsername);
-                    created.setPasswordHash(ownerPassword);
-                    created.setDeleted(false);
-                    return created;
-                });
+        Optional<User> existing = userRepository.findByUsername(ownerUsername);
+        if (existing.isPresent()) {
+            // Keep the existing password: legacy plain-text passwords are migrated on login
+            User user = existing.get();
+            user.setRole("owner");
+            user.setActive(true);
+            user.setDeleted(false);
+            user.setDeletionReason(null);
+            userRepository.save(user);
+            log.info("No usable owner found, promoted and reactivated existing user '{}'", ownerUsername);
+            return;
+        }
 
-        user.setRole("owner");
-        user.setActive(true);
-        userRepository.save(user);
+        User created = new User();
+        created.setName(ownerName);
+        created.setUsername(ownerUsername);
+        created.setPasswordHash(passwordEncoder.encode(ownerPassword));
+        created.setRole("owner");
+        created.setActive(true);
+        created.setDeleted(false);
+        userRepository.save(created);
+        log.info("No usable owner found, created owner '{}'", ownerUsername);
     }
 }

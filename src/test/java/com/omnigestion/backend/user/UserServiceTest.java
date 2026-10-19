@@ -1,16 +1,27 @@
 package com.omnigestion.backend.user;
 
+import com.omnigestion.backend.JwtUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -22,6 +33,10 @@ class UserServiceTest {
     private UserPermissionRepository userPermissionRepository;
     @Mock
     private ActionRepository actionRepository;
+    @Mock
+    private JwtUtil jwtUtil;
+    @Spy
+    private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @InjectMocks
     private UserService userService;
@@ -51,6 +66,86 @@ class UserServiceTest {
         boolean result = userService.hasPermission(2L, "expense.create");
 
         assertFalse(result);
+    }
+
+    @Test
+    void createUserShouldStoreBcryptHash() {
+        UserDTO dto = new UserDTO();
+        dto.setName("Test User");
+        dto.setUsername("test.user");
+
+        when(userRepository.existsByUsername("test.user")).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.createUser(dto, "secret123");
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        String storedHash = captor.getValue().getPasswordHash();
+        assertNotEquals("secret123", storedHash);
+        assertTrue(passwordEncoder.matches("secret123", storedHash));
+    }
+
+    @Test
+    void loginShouldSucceedWithBcryptPassword() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
+        when(jwtUtil.generateToken(3L, "test.user")).thenReturn("token");
+
+        UserDTO result = userService.login("test.user", "secret123");
+
+        assertEquals("token", result.getToken());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void loginShouldFailWithWrongPassword() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.login("test.user", "wrong"));
+
+        assertEquals("Credenciales inválidas", ex.getMessage());
+    }
+
+    @Test
+    void loginWithLegacyPlainPasswordShouldSucceedAndRehash() {
+        User user = activeUser("legacy123");
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
+        when(jwtUtil.generateToken(3L, "test.user")).thenReturn("token");
+
+        UserDTO result = userService.login("test.user", "legacy123");
+
+        assertEquals("token", result.getToken());
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        String storedHash = captor.getValue().getPasswordHash();
+        assertTrue(storedHash.startsWith("$2"));
+        assertTrue(passwordEncoder.matches("legacy123", storedHash));
+    }
+
+    @Test
+    void loginShouldFailForInactiveUser() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        user.setActive(false);
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.login("test.user", "secret123"));
+
+        assertEquals("Credenciales inválidas", ex.getMessage());
+    }
+
+    private User activeUser(String passwordHash) {
+        User user = new User();
+        user.setId(3L);
+        user.setUsername("test.user");
+        user.setPasswordHash(passwordHash);
+        user.setRole("employee");
+        user.setActive(true);
+        user.setDeleted(false);
+        return user;
     }
 
 }
