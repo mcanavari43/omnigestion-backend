@@ -10,17 +10,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -42,33 +43,66 @@ class SaleServiceTest {
     @InjectMocks
     private SaleService saleService;
 
-    @Test
-    void shouldCreatePendingOrderWhenStockIsInsufficient() {
+    private SaleItemDTO pendingCartItem(int requestedQuantity, int availableStock) {
         Product product = new Product();
         product.setId(1L);
         product.setSalePrice(800.0);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(stockService.getAvailableQuantity(1L)).thenReturn(availableStock);
+        when(saleItemRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         SaleItemDTO itemDto = new SaleItemDTO();
         itemDto.setProductId(1L);
-        itemDto.setQuantity(100);
+        itemDto.setQuantity(requestedQuantity);
         itemDto.setCustomerName("Juan Perez");
         itemDto.setCustomerPhone("11-5555-4444");
         itemDto.setEstimatedArrivalDate("2026-09-20");
+        return itemDto;
+    }
 
+    private void assertPendingOrderSaved(int expectedQuantity) {
+        ArgumentCaptor<PendingOrder> captor = ArgumentCaptor.forClass(PendingOrder.class);
+        verify(pendingOrderRepository).save(captor.capture());
+        PendingOrder saved = captor.getValue();
+        assertEquals(expectedQuantity, saved.getSaleItem().getQuantity());
+        assertEquals(1L, saved.getSaleItem().getProduct().getId());
+        assertEquals("Juan Perez", saved.getCustomerName());
+        assertEquals("11-5555-4444", saved.getCustomerPhone());
+        assertEquals(LocalDate.of(2026, 9, 20), saved.getEstimatedArrivalDate());
+        assertEquals("pending", saved.getStatus());
+    }
+
+    @Test
+    void shouldCreatePendingOrderWhenStockIsInsufficient() {
         SaleDTO saleDto = new SaleDTO();
-        List<SaleItemDTO> items = new ArrayList<>();
-        items.add(itemDto);
-        saleDto.setItems(items);
-
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
-        when(stockService.checkAvailability(1L, 100)).thenReturn(false);
-        when(saleItemRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
-        when(saleRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
+        saleDto.setItems(List.of(pendingCartItem(100, 0)));
 
         SaleDTO result = saleService.createSale(saleDto);
 
-        assertTrue(result.getItems().isEmpty());
-        assertTrue(result.getTotal() == 0);
+        // No item was confirmed, so no Sale exists and createSale returns null by contract.
+        assertNull(result);
+        assertPendingOrderSaved(100);
+        verify(stockService, never()).adjustStock(eq(1L), eq("out"), anyInt(), anyString());
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldSplitSaleWhenStockIsPartial() {
+        SaleItemDTO itemDto = pendingCartItem(3, 2);
+        itemDto.setSplitSale(true);
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(itemDto));
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        SaleDTO result = saleService.createSale(saleDto);
+
+        verify(stockService).adjustStock(1L, "out", 2, "venta");
+        assertPendingOrderSaved(1);
+        ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository).save(captor.capture());
+        assertEquals(1, captor.getValue().getItems().size());
+        assertEquals(2, captor.getValue().getItems().get(0).getQuantity());
+        assertEquals(1600.0, result.getTotal());
     }
 
     private PendingOrder pendingOrder(String status, int quantity) {
@@ -88,7 +122,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldRejectDeliveryWhenOrderIsNotPending() {
+    void shouldRejectDeliveryIfNotPending() {
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("delivered", 2)));
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -100,7 +134,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldRejectDeliveryWhenStockIsInsufficientAndSaveNothing() {
+    void shouldRejectDeliveryWithoutStock() {
         PendingOrder order = pendingOrder("pending", 5);
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(stockService.getAvailableQuantity(1L)).thenReturn(2);
@@ -116,7 +150,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldDecrementStockAndCreateSaleWhenDelivered() {
+    void shouldDecrementStockOnDelivery() {
         PendingOrder order = pendingOrder("pending", 5);
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(stockService.getAvailableQuantity(1L)).thenReturn(5);
@@ -131,7 +165,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldRejectCancelWhenOrderIsNotPending() {
+    void shouldRejectCancelIfNotPending() {
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("cancelled", 2)));
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -159,7 +193,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldRejectPendingOrderWithoutEstimatedArrivalDate() {
+    void shouldRejectMissingArrivalDate() {
         SaleDTO saleDto = pendingSale(" ");
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -172,7 +206,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldRejectPendingOrderWithInvalidEstimatedArrivalDate() {
+    void shouldRejectInvalidArrivalDate() {
         SaleDTO saleDto = pendingSale("not-a-date");
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -199,7 +233,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldSellConfirmedItemDecrementingStock() {
+    void shouldDecrementStockOnSale() {
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(1L, 3)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -215,7 +249,7 @@ class SaleServiceTest {
     }
 
     @Test
-    void shouldLockStockInAscendingOrderAndKeepCartOrder() {
+    void shouldLockInIdOrderAndKeepCartOrder() {
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(5L, 1), cartItem(2L, 1)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
