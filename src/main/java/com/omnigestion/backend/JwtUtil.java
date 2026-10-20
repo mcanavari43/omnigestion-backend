@@ -3,16 +3,30 @@ package com.omnigestion.backend;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Component
 public class JwtUtil {
 
-    private final SecretKey key = Keys.hmacShaKeyFor("omnigestion-edge-secret-key-2026-minimo-32-caracteres".getBytes());
+    // HS256 requires a key of at least 256 bits
+    private static final int MIN_SECRET_BYTES = 32;
+
+    private final SecretKey key;
     private final long expirationMs = 24 * 60 * 60 * 1000; // 24 horas
+
+    public JwtUtil(@Value("${app.jwt.secret}") String secret) {
+        byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least "
+                    + MIN_SECRET_BYTES + " bytes long, got " + secretBytes.length);
+        }
+        this.key = Keys.hmacShaKeyFor(secretBytes);
+    }
 
     public String generateToken(Long userId, String username) {
         return Jwts.builder()
