@@ -10,8 +10,11 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -36,6 +39,32 @@ class UserControllerTest {
 
         assertThrows(ForbiddenException.class, () -> userController.createUser(body, request));
         verify(userService, never()).createUser(any(UserDTO.class), anyString());
+    }
+
+    @Test
+    void ownerShouldNotDeactivateThemselves() {
+        MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/users/1/status");
+        request.setAttribute("userId", 1L);
+        when(userService.isOwner(1L)).thenReturn(true);
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userController.toggleActive(1L, false, request));
+
+        assertEquals("No puede desactivar su propio usuario", ex.getMessage());
+        verify(userService, never()).toggleActive(anyLong(), anyBoolean());
+    }
+
+    @Test
+    void ownerShouldNotDeleteThemselves() {
+        MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/api/users/1");
+        request.setAttribute("userId", 1L);
+        when(userService.isOwner(1L)).thenReturn(true);
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userController.deleteUser(1L, "reason", request));
+
+        assertEquals("No puede eliminar su propio usuario", ex.getMessage());
+        verify(userService, never()).deleteUser(anyLong(), anyString());
     }
 
 }

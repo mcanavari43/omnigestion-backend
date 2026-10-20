@@ -1,5 +1,6 @@
 package com.omnigestion.backend;
 
+import com.omnigestion.backend.user.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +16,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -39,15 +43,25 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7);
             if (jwtUtil.isTokenValid(token)) {
                 Long userId = jwtUtil.extractUserId(token);
-                request.setAttribute("userId", userId);
-                filterChain.doFilter(request, response);
-                return;
+                if (isEnabledUser(userId)) {
+                    request.setAttribute("userId", userId);
+                    filterChain.doFilter(request, response);
+                    return;
+                }
             }
         }
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
         response.getWriter().write("{\"message\":\"Token inválido o ausente\"}");
+    }
+
+    // A valid signature is not enough: deactivated or deleted users lose access immediately
+    private boolean isEnabledUser(Long userId) {
+        return userRepository.findById(userId)
+                .filter(u -> Boolean.TRUE.equals(u.getActive()))
+                .filter(u -> !Boolean.TRUE.equals(u.getDeleted()))
+                .isPresent();
     }
 
 }

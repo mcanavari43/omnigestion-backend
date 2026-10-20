@@ -126,7 +126,7 @@ class UserServiceTest {
     }
 
     @Test
-    void loginShouldFailForInactiveUser() {
+    void loginOfInactiveUserWithCorrectPasswordShouldShowDisabledMessage() {
         User user = activeUser(passwordEncoder.encode("secret123"));
         user.setActive(false);
         when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
@@ -134,7 +134,58 @@ class UserServiceTest {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.login("test.user", "secret123"));
 
+        assertEquals("Su usuario se encuentra deshabilitado. Contacte al administrador.", ex.getMessage());
+    }
+
+    @Test
+    void loginOfInactiveUserWithWrongPasswordShouldFailWithGenericMessage() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        user.setActive(false);
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.login("test.user", "wrong"));
+
         assertEquals("Credenciales inválidas", ex.getMessage());
+    }
+
+    @Test
+    void loginShouldFailForDeletedUser() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        user.setDeleted(true);
+        when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.login("test.user", "secret123"));
+
+        assertEquals("Credenciales inválidas", ex.getMessage());
+    }
+
+    @Test
+    void toggleActiveShouldFailForDeletedUser() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        user.setActive(false);
+        user.setDeleted(true);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(user));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.toggleActive(3L, true));
+
+        assertEquals("No se puede modificar el estado de un usuario eliminado", ex.getMessage());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void toggleActiveShouldReactivateInactiveUser() {
+        User user = activeUser(passwordEncoder.encode("secret123"));
+        user.setActive(false);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserDTO result = userService.toggleActive(3L, true);
+
+        assertTrue(result.getActive());
+        assertTrue(user.getActive());
     }
 
     private User activeUser(String passwordHash) {

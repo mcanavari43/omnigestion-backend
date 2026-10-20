@@ -14,11 +14,12 @@ public class UserController {
     @Autowired
     private UserService userService;
 
-    private void requireOwner(HttpServletRequest request) {
+    private Long requireOwner(HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
         if (userId == null || !userService.isOwner(userId)) {
             throw new ForbiddenException("Solo el Dueño puede gestionar usuarios");
         }
+        return userId;
     }
 
     @GetMapping
@@ -43,7 +44,10 @@ public class UserController {
 
     @PutMapping("/{id}/status")
     public UserDTO toggleActive(@PathVariable Long id, @RequestParam boolean active, HttpServletRequest request) {
-        requireOwner(request);
+        Long callerId = requireOwner(request);
+        if (!active && id.equals(callerId)) {
+            throw new IllegalArgumentException("No puede desactivar su propio usuario");
+        }
         return userService.toggleActive(id, active);
     }
 
@@ -61,7 +65,10 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     public void deleteUser(@PathVariable Long id, @RequestParam String reason, HttpServletRequest request) {
-        requireOwner(request);
+        Long callerId = requireOwner(request);
+        if (id.equals(callerId)) {
+            throw new IllegalArgumentException("No puede eliminar su propio usuario");
+        }
         userService.deleteUser(id, reason);
     }
 

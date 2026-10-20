@@ -43,9 +43,14 @@ public class UserService {
 
     public UserDTO login(String username, String password) {
         User user = userRepository.findByUsername(username)
-                .filter(u -> Boolean.TRUE.equals(u.getActive()))
+                .filter(u -> !Boolean.TRUE.equals(u.getDeleted()))
                 .filter(u -> passwordMatches(u, password))
                 .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
+
+        // Checked only after the password matches, so the message does not reveal which usernames exist
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new IllegalArgumentException("Su usuario se encuentra deshabilitado. Contacte al administrador.");
+        }
 
         UserDTO dto = toDTO(user);
         dto.setToken(jwtUtil.generateToken(user.getId(), user.getUsername()));
@@ -72,6 +77,10 @@ public class UserService {
     public UserDTO toggleActive(Long id, boolean active) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+
+        if (Boolean.TRUE.equals(user.getDeleted())) {
+            throw new IllegalArgumentException("No se puede modificar el estado de un usuario eliminado");
+        }
 
         user.setActive(active);
         User saved = userRepository.save(user);
