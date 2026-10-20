@@ -1,5 +1,6 @@
 package com.omnigestion.backend.product;
 
+import com.omnigestion.backend.ImageStorage;
 import com.omnigestion.backend.stock.StockService;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,11 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 
@@ -26,6 +23,9 @@ public class ProductService {
 
     @Autowired
     private StockService stockService;
+
+    @Autowired
+    private ImageStorage imageStorage;
 
     public List<ProductDTO> listActiveProducts(String search) {
         List<Product> products;
@@ -93,13 +93,7 @@ public class ProductService {
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
         try {
-            String uploadDir = "./uploads/products";
-            Files.createDirectories(Paths.get(uploadDir));
-
-            String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
-            Path filePath = Paths.get(uploadDir, filename);
-            Files.copy(file.getInputStream(), filePath);
-
+            String filename = imageStorage.store(file, "products");
             product.setImage(filename);
             Product saved = productRepository.save(product);
             return toDTO(saved);
