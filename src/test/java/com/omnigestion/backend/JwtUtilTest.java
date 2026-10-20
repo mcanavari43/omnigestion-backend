@@ -13,39 +13,58 @@ class JwtUtilTest {
 
     @Test
     void rejectsSecretShorterThan32Bytes() {
+        // Act & Assert
         assertThrows(IllegalStateException.class, () -> new JwtUtil("too-short"));
     }
 
     @Test
     void blankSecretUsesRandomKeyThatValidatesItsOwnTokens() {
+        // Arrange
         JwtUtil jwtUtil = new JwtUtil(" ");
+
+        // Act
         String token = jwtUtil.generateToken(7L, "test.user");
 
+        // Assert
         assertTrue(jwtUtil.isTokenValid(token));
         assertEquals(7L, jwtUtil.extractUserId(token));
     }
 
     @Test
     void randomKeysDifferBetweenInstances() {
+        // Arrange
         String token = new JwtUtil("").generateToken(7L, "test.user");
 
-        assertFalse(new JwtUtil("").isTokenValid(token));
+        // Act
+        boolean valid = new JwtUtil("").isTokenValid(token);
+
+        // Assert
+        assertFalse(valid);
     }
 
     @Test
     void generatedTokenIsValidAndCarriesUserId() {
+        // Arrange
         JwtUtil jwtUtil = new JwtUtil(SECRET);
+
+        // Act
         String token = jwtUtil.generateToken(7L, "test.user");
 
+        // Assert
         assertTrue(jwtUtil.isTokenValid(token));
         assertEquals(7L, jwtUtil.extractUserId(token));
     }
 
     @Test
     void tokenSignedWithAnotherSecretIsInvalid() {
+        // Arrange
         String token = new JwtUtil(SECRET).generateToken(7L, "test.user");
 
-        assertFalse(new JwtUtil(SECRET + "-other").isTokenValid(token));
+        // Act
+        boolean valid = new JwtUtil(SECRET + "-other").isTokenValid(token);
+
+        // Assert
+        assertFalse(valid);
     }
 
 }

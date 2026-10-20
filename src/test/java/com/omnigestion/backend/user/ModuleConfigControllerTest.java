@@ -29,11 +29,15 @@ class ModuleConfigControllerTest {
 
     @Test
     void toggleModuleByNonOwnerShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("userId", 2L);
         when(userService.isOwner(2L)).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class, () -> moduleConfigController.toggleModule("pos", false, request));
+
+        // Assert
         verify(moduleConfigService, never()).toggleModule(anyString(), anyBoolean());
     }
 

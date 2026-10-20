@@ -30,28 +30,32 @@ class ExpenseServiceTest {
 
     @Test
     void shouldNormalizeCategoryToLowercase() {
+        // Arrange
         ExpenseDTO dto = new ExpenseDTO();
         dto.setAmount(8000.0);
         dto.setDate("2026-09-07");
         dto.setCategory("NAFTA");
-
         when(expenseRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
         ArgumentCaptor<Expense> captor = ArgumentCaptor.forClass(Expense.class);
 
+        // Act
         expenseService.createExpense(dto);
 
+        // Assert
         verify(expenseRepository).save(captor.capture());
         assertEquals("nafta", captor.getValue().getCategory());
     }
 
     @Test
     void deleteShouldDeactivateAndSaveReason() {
+        // Arrange
         Expense expense = expense(1L, true);
         when(expenseRepository.findById(1L)).thenReturn(Optional.of(expense));
 
+        // Act
         expenseService.deleteExpense(1L, "Carga duplicada");
 
+        // Assert
         verify(expenseRepository).save(expense);
         assertFalse(expense.getActive());
         assertEquals("Carga duplicada", expense.getDeleteReason());
@@ -59,30 +63,38 @@ class ExpenseServiceTest {
 
     @Test
     void deleteWithBlankReasonShouldFail() {
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> expenseService.deleteExpense(1L, "  "));
 
+        // Assert
         assertEquals("Debe indicar el motivo de la eliminación", ex.getMessage());
         verify(expenseRepository, never()).save(any());
     }
 
     @Test
     void deleteAlreadyDeletedExpenseShouldFail() {
+        // Arrange
         when(expenseRepository.findById(1L)).thenReturn(Optional.of(expense(1L, false)));
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> expenseService.deleteExpense(1L, "Carga duplicada"));
 
+        // Assert
         assertEquals("El gasto ya fue eliminado", ex.getMessage());
         verify(expenseRepository, never()).save(any());
     }
 
     @Test
     void filterShouldExcludeDeletedExpenses() {
+        // Arrange
         when(expenseRepository.findAll()).thenReturn(List.of(expense(1L, true), expense(2L, false)));
 
+        // Act
         List<ExpenseDTO> result = expenseService.filterExpenses(null, null, null);
 
+        // Assert
         assertEquals(1, result.size());
         assertEquals(1L, result.get(0).getId());
     }

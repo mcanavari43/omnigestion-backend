@@ -41,37 +41,46 @@ class JwtAuthFilterTest {
 
     @Test
     void requestWithoutTokenShouldContinueUnauthenticated() throws Exception {
+        // Arrange
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/users");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
+        // Act
         jwtAuthFilter.doFilter(request, response, chain);
 
+        // Assert
         assertContinuedUnauthenticated(request, response, chain);
     }
 
     @Test
     void invalidTokenShouldContinueUnauthenticated() throws Exception {
+        // Arrange
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/products");
         request.addHeader("Authorization", "Bearer garbage");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         when(jwtUtil.isTokenValid("garbage")).thenReturn(false);
 
+        // Act
         jwtAuthFilter.doFilter(request, response, chain);
 
+        // Assert
         assertContinuedUnauthenticated(request, response, chain);
     }
 
     @Test
     void validTokenOfActiveUserShouldAuthenticate() throws Exception {
+        // Arrange
         MockHttpServletRequest request = requestWithToken();
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         when(userRepository.findById(5L)).thenReturn(Optional.of(user(true, false)));
 
+        // Act
         jwtAuthFilter.doFilter(request, response, chain);
 
+        // Assert
         assertEquals(200, response.getStatus());
         assertNotNull(chain.getRequest());
         assertEquals(5L, request.getAttribute("userId"));
@@ -83,25 +92,31 @@ class JwtAuthFilterTest {
 
     @Test
     void validTokenOfInactiveUserShouldContinueUnauthenticated() throws Exception {
+        // Arrange
         MockHttpServletRequest request = requestWithToken();
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         when(userRepository.findById(5L)).thenReturn(Optional.of(user(false, false)));
 
+        // Act
         jwtAuthFilter.doFilter(request, response, chain);
 
+        // Assert
         assertContinuedUnauthenticated(request, response, chain);
     }
 
     @Test
     void validTokenOfDeletedUserShouldContinueUnauthenticated() throws Exception {
+        // Arrange
         MockHttpServletRequest request = requestWithToken();
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         when(userRepository.findById(5L)).thenReturn(Optional.of(user(false, true)));
 
+        // Act
         jwtAuthFilter.doFilter(request, response, chain);
 
+        // Assert
         assertContinuedUnauthenticated(request, response, chain);
     }
 

@@ -34,38 +34,55 @@ class StockControllerTest {
 
     @Test
     void listStockWithoutProductViewShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.hasPermission(2L, "product.view")).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class, () -> stockController.getAllStock(request));
+
+        // Assert
         verify(stockService, never()).listStock();
     }
 
     @Test
     void listStockWithProductViewShouldSucceed() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.hasPermission(2L, "product.view")).thenReturn(true);
         when(stockService.listStock()).thenReturn(List.of());
 
-        assertEquals(List.of(), stockController.getAllStock(request));
+        // Act
+        List<StockDTO> result = stockController.getAllStock(request);
+
+        // Assert
+        assertEquals(List.of(), result);
     }
 
     @Test
     void adjustStockWithoutStockAdjustShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.hasPermission(2L, "stock.adjust")).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class,
                 () -> stockController.adjustStock(1L, "IN", 5, "reason", request));
+
+        // Assert
         verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
     }
 
     @Test
     void setMinimumWithoutStockAdjustShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.hasPermission(2L, "stock.adjust")).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class, () -> stockController.setMinimumQuantity(1L, 3, request));
+
+        // Assert
         verify(stockService, never()).setMinimumQuantity(anyLong(), anyInt());
     }
 

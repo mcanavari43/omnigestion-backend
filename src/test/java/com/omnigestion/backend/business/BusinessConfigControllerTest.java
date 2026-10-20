@@ -30,22 +30,31 @@ class BusinessConfigControllerTest {
 
     @Test
     void updateByNonOwnerShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.isOwner(2L)).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class,
                 () -> businessConfigController.updateConfig(new BusinessConfigDTO(), request));
+
+        // Assert
         verify(businessConfigService, never()).updateConfig(any(BusinessConfigDTO.class));
     }
 
     @Test
     void updateByOwnerShouldSucceed() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(1L);
         BusinessConfigDTO dto = new BusinessConfigDTO();
         when(userService.isOwner(1L)).thenReturn(true);
         when(businessConfigService.updateConfig(dto)).thenReturn(dto);
 
-        assertSame(dto, businessConfigController.updateConfig(dto, request));
+        // Act
+        BusinessConfigDTO result = businessConfigController.updateConfig(dto, request);
+
+        // Assert
+        assertSame(dto, result);
     }
 
     private MockHttpServletRequest requestFrom(Long userId) {

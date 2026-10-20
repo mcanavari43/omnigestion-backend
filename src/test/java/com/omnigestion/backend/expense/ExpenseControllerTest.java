@@ -30,22 +30,29 @@ class ExpenseControllerTest {
 
     @Test
     void deleteExpenseByNonOwnerShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/api/expenses/1");
         request.setAttribute("userId", 5L);
         when(userService.isOwner(5L)).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class, () -> expenseController.deleteExpense(1L, "Carga duplicada", request));
+
+        // Assert
         verify(expenseService, never()).deleteExpense(anyLong(), anyString());
     }
 
     @Test
     void deleteExpenseByOwnerShouldDelegateToService() {
+        // Arrange
         MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/api/expenses/1");
         request.setAttribute("userId", 1L);
         when(userService.isOwner(1L)).thenReturn(true);
 
+        // Act
         expenseController.deleteExpense(1L, "Carga duplicada", request);
 
+        // Assert
         verify(expenseService).deleteExpense(1L, "Carga duplicada");
     }
 

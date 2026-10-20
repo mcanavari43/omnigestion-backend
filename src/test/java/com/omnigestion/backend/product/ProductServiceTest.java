@@ -20,12 +20,13 @@ class ProductServiceTest {
 
     @Test
     void shouldRejectDuplicateExternalCode() {
+        // Arrange
         ProductDTO dto = new ProductDTO();
         dto.setExternalCode("BIS-003");
         dto.setName("Bisagra 3\"");
-
         when(productRepository.existsByExternalCode("BIS-003")).thenReturn(true);
 
+        // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> {
             productService.createProduct(dto);
         });

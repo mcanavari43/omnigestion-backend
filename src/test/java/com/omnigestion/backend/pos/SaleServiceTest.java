@@ -74,11 +74,14 @@ class SaleServiceTest {
 
     @Test
     void shouldCreatePendingOrderWhenStockIsInsufficient() {
+        // Arrange
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(pendingCartItem(100, 0)));
 
+        // Act
         SaleDTO result = saleService.createSale(saleDto);
 
+        // Assert
         // No item was confirmed, so no Sale exists and createSale returns null by contract.
         assertNull(result);
         assertPendingOrderSaved(100);
@@ -88,14 +91,17 @@ class SaleServiceTest {
 
     @Test
     void shouldSplitSaleWhenStockIsPartial() {
+        // Arrange
         SaleItemDTO itemDto = pendingCartItem(3, 2);
         itemDto.setSplitSale(true);
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(itemDto));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
+        // Act
         SaleDTO result = saleService.createSale(saleDto);
 
+        // Assert
         verify(stockService).adjustStock(1L, "out", 2, "venta");
         assertPendingOrderSaved(1);
         ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
@@ -123,11 +129,14 @@ class SaleServiceTest {
 
     @Test
     void shouldRejectDeliveryIfNotPending() {
+        // Arrange
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("delivered", 2)));
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> saleService.markAsDelivered(1L, "cash"));
 
+        // Assert
         assertEquals("El pedido no está pendiente", ex.getMessage());
         verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
         verify(saleRepository, never()).save(any());
@@ -135,13 +144,16 @@ class SaleServiceTest {
 
     @Test
     void shouldRejectDeliveryWithoutStock() {
+        // Arrange
         PendingOrder order = pendingOrder("pending", 5);
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(stockService.getAvailableQuantity(1L)).thenReturn(2);
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> saleService.markAsDelivered(1L, "cash"));
 
+        // Assert
         assertEquals("Stock insuficiente: registre el ingreso de la mercadería antes de entregar el pedido", ex.getMessage());
         assertEquals("pending", order.getStatus());
         verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
@@ -151,13 +163,16 @@ class SaleServiceTest {
 
     @Test
     void shouldDecrementStockOnDelivery() {
+        // Arrange
         PendingOrder order = pendingOrder("pending", 5);
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(stockService.getAvailableQuantity(1L)).thenReturn(5);
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
+        // Act
         SaleDTO result = saleService.markAsDelivered(1L, "card");
 
+        // Assert
         verify(stockService).adjustStock(1L, "out", 5, "entrega pedido");
         assertEquals("delivered", order.getStatus());
         assertEquals("card", result.getPaymentMethod());
@@ -166,11 +181,14 @@ class SaleServiceTest {
 
     @Test
     void shouldRejectCancelIfNotPending() {
+        // Arrange
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("cancelled", 2)));
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> saleService.cancelPendingOrder(1L));
 
+        // Assert
         assertEquals("El pedido no está pendiente", ex.getMessage());
         verify(pendingOrderRepository, never()).save(any());
     }
@@ -194,11 +212,14 @@ class SaleServiceTest {
 
     @Test
     void shouldRejectMissingArrivalDate() {
+        // Arrange
         SaleDTO saleDto = pendingSale(" ");
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> saleService.createSale(saleDto));
 
+        // Assert
         assertEquals("Debe indicar la fecha estimada de llegada", ex.getMessage());
         verify(saleItemRepository, never()).save(any());
         verify(pendingOrderRepository, never()).save(any());
@@ -207,11 +228,14 @@ class SaleServiceTest {
 
     @Test
     void shouldRejectInvalidArrivalDate() {
+        // Arrange
         SaleDTO saleDto = pendingSale("not-a-date");
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> saleService.createSale(saleDto));
 
+        // Assert
         assertEquals("La fecha estimada de llegada no es válida", ex.getMessage());
         verify(saleItemRepository, never()).save(any());
         verify(pendingOrderRepository, never()).save(any());
@@ -234,12 +258,15 @@ class SaleServiceTest {
 
     @Test
     void shouldDecrementStockOnSale() {
+        // Arrange
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(1L, 3)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
+        // Act
         SaleDTO result = saleService.createSale(saleDto);
 
+        // Assert
         verify(stockService).adjustStock(1L, "out", 3, "venta");
         ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
         verify(saleRepository).save(captor.capture());
@@ -250,12 +277,15 @@ class SaleServiceTest {
 
     @Test
     void shouldLockInIdOrderAndKeepCartOrder() {
+        // Arrange
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(5L, 1), cartItem(2L, 1)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
+        // Act
         SaleDTO result = saleService.createSale(saleDto);
 
+        // Assert
         verify(stockService).lockStock(List.of(2L, 5L));
         ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
         verify(saleRepository).save(captor.capture());

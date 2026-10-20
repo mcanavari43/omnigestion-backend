@@ -28,19 +28,27 @@ class ActionControllerTest {
 
     @Test
     void listActionsByNonOwnerShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.isOwner(2L)).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class, () -> actionController.getAllActions(request));
+
+        // Assert
         verify(actionService, never()).listActions();
     }
 
     @Test
     void createActionByNonOwnerShouldBeForbidden() {
+        // Arrange
         MockHttpServletRequest request = requestFrom(2L);
         when(userService.isOwner(2L)).thenReturn(false);
 
+        // Act
         assertThrows(ForbiddenException.class, () -> actionController.createAction(new ActionDTO(), request));
+
+        // Assert
         verify(actionService, never()).createAction(any(ActionDTO.class));
     }
 

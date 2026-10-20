@@ -33,25 +33,29 @@ class StockServiceTest {
 
     @Test
     void shouldReturnTrueWhenStockIsSufficient() {
+        // Arrange
         Stock stock = new Stock();
         stock.setCurrentQuantity(50);
-
         when(stockRepository.findByProductId(1L)).thenReturn(Optional.of(stock));
 
+        // Act
         boolean available = stockService.checkAvailability(1L, 30);
 
+        // Assert
         assertTrue(available);
     }
 
     @Test
     void shouldReturnFalseWhenStockIsInsufficient() {
+        // Arrange
         Stock stock = new Stock();
         stock.setCurrentQuantity(10);
-
         when(stockRepository.findByProductId(1L)).thenReturn(Optional.of(stock));
 
+        // Act
         boolean available = stockService.checkAvailability(1L, 30);
 
+        // Assert
         assertFalse(available);
     }
 
@@ -66,33 +70,48 @@ class StockServiceTest {
 
     @Test
     void shouldRejectInvalidMovementType() {
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> stockService.adjustStock(1L, "xyz", 5, "ajuste"));
 
+        // Assert
         assertEquals("Tipo de movimiento inválido", ex.getMessage());
         verifyNoInteractions(stockRepository, stockMovementRepository);
     }
 
     @Test
-    void shouldRejectZeroOrNegativeQuantity() {
+    void shouldRejectZeroQuantity() {
+        // Act
         IllegalArgumentException zero = assertThrows(IllegalArgumentException.class,
                 () -> stockService.adjustStock(1L, "in", 0, "ajuste"));
+
+        // Assert
+        assertEquals("La cantidad debe ser mayor a cero", zero.getMessage());
+        verifyNoInteractions(stockRepository, stockMovementRepository);
+    }
+
+    @Test
+    void shouldRejectNegativeQuantity() {
+        // Act
         IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
                 () -> stockService.adjustStock(1L, "out", -2, "ajuste"));
 
-        assertEquals("La cantidad debe ser mayor a cero", zero.getMessage());
+        // Assert
         assertEquals("La cantidad debe ser mayor a cero", negative.getMessage());
         verifyNoInteractions(stockRepository, stockMovementRepository);
     }
 
     @Test
     void shouldRejectOutBeyondCurrentStockAndSaveNothing() {
+        // Arrange
         Stock stock = stockWith(3);
         when(stockRepository.findForUpdateByProductId(1L)).thenReturn(Optional.of(stock));
 
+        // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> stockService.adjustStock(1L, "out", 4, "ajuste"));
 
+        // Assert
         assertEquals("Stock insuficiente para registrar la salida", ex.getMessage());
         assertEquals(3, stock.getCurrentQuantity());
         verify(stockRepository, never()).save(any());
@@ -101,24 +120,30 @@ class StockServiceTest {
 
     @Test
     void shouldIncreaseStockAndRecordMovementOnIn() {
+        // Arrange
         Stock stock = stockWith(3);
         when(stockRepository.findForUpdateByProductId(1L)).thenReturn(Optional.of(stock));
         when(stockRepository.save(stock)).thenReturn(stock);
 
+        // Act
         StockDTO result = stockService.adjustStock(1L, "in", 5, "compra");
 
+        // Assert
         assertEquals(8, result.getCurrentQuantity());
         verify(stockMovementRepository).save(any(StockMovement.class));
     }
 
     @Test
     void shouldDecreaseStockAndRecordMovementOnOut() {
+        // Arrange
         Stock stock = stockWith(3);
         when(stockRepository.findForUpdateByProductId(1L)).thenReturn(Optional.of(stock));
         when(stockRepository.save(stock)).thenReturn(stock);
 
+        // Act
         StockDTO result = stockService.adjustStock(1L, "out", 3, "venta");
 
+        // Assert
         assertEquals(0, result.getCurrentQuantity());
         verify(stockMovementRepository).save(any(StockMovement.class));
     }
