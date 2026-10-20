@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local agent tooling, secrets and uploaded files
+.atl/
+.env
+uploads/
+upload/
