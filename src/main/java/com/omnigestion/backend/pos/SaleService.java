@@ -5,10 +5,13 @@ import com.omnigestion.backend.product.ProductRepository;
 import com.omnigestion.backend.stock.StockService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.stream.Collectors;
 @Service
 public class SaleService
@@ -28,12 +31,22 @@ public class SaleService
     @Autowired
     private PendingOrderRepository pendingOrderRepository;
 
+    @Transactional
     public SaleDTO createSale(SaleDTO dto) {
         Sale sale = new Sale();
         sale.setPaymentMethod(dto.getPaymentMethod() != null ? dto.getPaymentMethod() : "cash");
 
         List<SaleItem> confirmedItems = new ArrayList<>();
         double total = 0;
+
+        // Lock stock rows in ascending product id order so concurrent sales cannot deadlock;
+        // items are then processed in cart order.
+        stockService.lockStock(dto.getItems().stream()
+                .map(SaleItemDTO::getProductId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList()));
 
         for (SaleItemDTO itemDto : dto.getItems()) {
             Product product = productRepository.findById(itemDto.getProductId())
@@ -58,6 +71,10 @@ public class SaleService
                 quantityPending = requestedQuantity;
             }
 
+            LocalDate estimatedArrivalDate = quantityPending > 0
+                    ? parseEstimatedArrivalDate(itemDto.getEstimatedArrivalDate())
+                    : null;
+
             if (quantityToSell > 0) {
                 SaleItem item = new SaleItem();
                 item.setSale(sale);
@@ -80,7 +97,7 @@ public class SaleService
                 pendingOrder.setSaleItem(savedPendingItem);
                 pendingOrder.setCustomerName(itemDto.getCustomerName());
                 pendingOrder.setCustomerPhone(itemDto.getCustomerPhone());
-                pendingOrder.setEstimatedArrivalDate(LocalDate.parse(itemDto.getEstimatedArrivalDate()));
+                pendingOrder.setEstimatedArrivalDate(estimatedArrivalDate);
                 pendingOrderRepository.save(pendingOrder);
             }
         }
@@ -114,14 +131,24 @@ public class SaleService
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public SaleDTO markAsDelivered(Long pendingOrderId, String paymentMethod) {
         PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
                 .orElseThrow(() -> new IllegalArgumentException("Orden pendiente no encontrada"));
 
-        pendingOrder.setStatus("delivered");
-        pendingOrderRepository.save(pendingOrder);
+        if (!"pending".equals(pendingOrder.getStatus())) {
+            throw new IllegalArgumentException("El pedido no está pendiente");
+        }
 
         SaleItem saleItem = pendingOrder.getSaleItem();
+
+        if (stockService.getAvailableQuantity(saleItem.getProduct().getId()) < saleItem.getQuantity()) {
+            throw new IllegalArgumentException("Stock insuficiente: registre el ingreso de la mercadería antes de entregar el pedido");
+        }
+        stockService.adjustStock(saleItem.getProduct().getId(), "out", saleItem.getQuantity(), "entrega pedido");
+
+        pendingOrder.setStatus("delivered");
+        pendingOrderRepository.save(pendingOrder);
 
         Sale sale = new Sale();
         sale.setPaymentMethod(paymentMethod != null ? paymentMethod : "cash");
@@ -133,12 +160,28 @@ public class SaleService
         return toDTO(saved);
     }
 
+    @Transactional
     public void cancelPendingOrder(Long pendingOrderId) {
         PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
                 .orElseThrow(() -> new IllegalArgumentException("Pedido pendiente no encontrado"));
 
+        if (!"pending".equals(pendingOrder.getStatus())) {
+            throw new IllegalArgumentException("El pedido no está pendiente");
+        }
+
         pendingOrder.setStatus("cancelled");
         pendingOrderRepository.save(pendingOrder);
+    }
+
+    private LocalDate parseEstimatedArrivalDate(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Debe indicar la fecha estimada de llegada");
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("La fecha estimada de llegada no es válida");
+        }
     }
 
     private SaleDTO toDTO(Sale sale) {

@@ -5,6 +5,7 @@ import com.omnigestion.backend.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -109,6 +110,7 @@ public class UserService {
         return userRepository.findById(userId).map(u -> u.getRole().equals("owner")).orElse(false);
     }
 
+    @Transactional
     public void setPermissions(Long userId, List<Long> actionIds) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));

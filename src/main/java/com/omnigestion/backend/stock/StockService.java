@@ -3,7 +3,9 @@ package com.omnigestion.backend.stock;
 import com.omnigestion.backend.product.Product;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,13 +32,24 @@ public class StockService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public StockDTO adjustStock(Long productId, String type, Integer quantity, String reason) {
-        Stock stock = stockRepository.findByProductId(productId)
+        if (!"in".equals(type) && !"out".equals(type)) {
+            throw new IllegalArgumentException("Tipo de movimiento inválido");
+        }
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a cero");
+        }
+
+        Stock stock = stockRepository.findForUpdateByProductId(productId)
             .orElseThrow(() -> new IllegalArgumentException("Stock no encontrado para ese producto"));
 
             if (type.equals("in")) {
                 stock.setCurrentQuantity(stock.getCurrentQuantity() + quantity);
-            } else if (type.equals("out")) {
+            } else {
+                if (stock.getCurrentQuantity() < quantity) {
+                    throw new IllegalArgumentException("Stock insuficiente para registrar la salida");
+                }
                 stock.setCurrentQuantity(stock.getCurrentQuantity() - quantity);
             }
 
@@ -75,8 +88,17 @@ public class StockService {
             return stock.getCurrentQuantity() >= quantity;
         }
 
+        // Locks the stock rows in the given order; callers pass ids sorted ascending.
+        @Transactional
+        public void lockStock(Collection<Long> productIds) {
+            for (Long productId : productIds) {
+                stockRepository.findForUpdateByProductId(productId);
+            }
+        }
+
+        // Locks the stock row: call only inside a write transaction (createSale, markAsDelivered).
         public int getAvailableQuantity(Long productId) {
-            return stockRepository.findByProductId(productId)
+            return stockRepository.findForUpdateByProductId(productId)
                 .map(Stock::getCurrentQuantity)
                 .orElse(0);
         }

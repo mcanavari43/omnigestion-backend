@@ -5,6 +5,7 @@ import com.omnigestion.backend.stock.StockService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -41,6 +42,7 @@ public class ProductService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public ProductDTO createProduct(ProductDTO dto) {
         if (dto.getExternalCode() != null && productRepository.existsByExternalCode(dto.getExternalCode())) {
             throw new IllegalArgumentException("Ya existe un producto con el mismo código externo");
@@ -61,6 +63,7 @@ public class ProductService {
         return toDTO(saved);
     }
 
+    @Transactional
     public ProductDTO updateProduct(Long id,ProductDTO dto) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
