@@ -17,6 +17,22 @@ class JwtUtilTest {
     }
 
     @Test
+    void blankSecretUsesRandomKeyThatValidatesItsOwnTokens() {
+        JwtUtil jwtUtil = new JwtUtil(" ");
+        String token = jwtUtil.generateToken(7L, "test.user");
+
+        assertTrue(jwtUtil.isTokenValid(token));
+        assertEquals(7L, jwtUtil.extractUserId(token));
+    }
+
+    @Test
+    void randomKeysDifferBetweenInstances() {
+        String token = new JwtUtil("").generateToken(7L, "test.user");
+
+        assertFalse(new JwtUtil("").isTokenValid(token));
+    }
+
+    @Test
     void generatedTokenIsValidAndCarriesUserId() {
         JwtUtil jwtUtil = new JwtUtil(SECRET);
         String token = jwtUtil.generateToken(7L, "test.user");
