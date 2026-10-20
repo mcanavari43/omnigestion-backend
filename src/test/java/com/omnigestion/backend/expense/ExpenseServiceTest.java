@@ -7,8 +7,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,6 +43,58 @@ class ExpenseServiceTest {
 
         verify(expenseRepository).save(captor.capture());
         assertEquals("nafta", captor.getValue().getCategory());
+    }
+
+    @Test
+    void deleteShouldDeactivateAndSaveReason() {
+        Expense expense = expense(1L, true);
+        when(expenseRepository.findById(1L)).thenReturn(Optional.of(expense));
+
+        expenseService.deleteExpense(1L, "Carga duplicada");
+
+        verify(expenseRepository).save(expense);
+        assertFalse(expense.getActive());
+        assertEquals("Carga duplicada", expense.getDeleteReason());
+    }
+
+    @Test
+    void deleteWithBlankReasonShouldFail() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> expenseService.deleteExpense(1L, "  "));
+
+        assertEquals("Debe indicar el motivo de la eliminación", ex.getMessage());
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteAlreadyDeletedExpenseShouldFail() {
+        when(expenseRepository.findById(1L)).thenReturn(Optional.of(expense(1L, false)));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> expenseService.deleteExpense(1L, "Carga duplicada"));
+
+        assertEquals("El gasto ya fue eliminado", ex.getMessage());
+        verify(expenseRepository, never()).save(any());
+    }
+
+    @Test
+    void filterShouldExcludeDeletedExpenses() {
+        when(expenseRepository.findAll()).thenReturn(List.of(expense(1L, true), expense(2L, false)));
+
+        List<ExpenseDTO> result = expenseService.filterExpenses(null, null, null);
+
+        assertEquals(1, result.size());
+        assertEquals(1L, result.get(0).getId());
+    }
+
+    private Expense expense(Long id, boolean active) {
+        Expense expense = new Expense();
+        expense.setId(id);
+        expense.setAmount(1000.0);
+        expense.setDate(LocalDate.of(2026, 9, 7));
+        expense.setCategory("nafta");
+        expense.setActive(active);
+        return expense;
     }
 
 }

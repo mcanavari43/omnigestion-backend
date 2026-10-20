@@ -54,11 +54,17 @@ public class ExpenseService {
     }
 
     public void deleteExpense(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Debe indicar el motivo de la eliminación");
+        }
         Expense expense = expenseRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Gasto no encontrado"));
+        if (!Boolean.TRUE.equals(expense.getActive())) {
+            throw new IllegalArgumentException("El gasto ya fue eliminado");
+        }
 
         expense.setActive(false);
-        expense.setDeleteReason(reason);
+        expense.setDeleteReason(reason.trim());
         expenseRepository.save(expense);
     }
 

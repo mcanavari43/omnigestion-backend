@@ -50,4 +50,13 @@ public class ExpenseController {
         return expenseService.uploadReceipt(id, file);
     }
 
+    @DeleteMapping("/{id}")
+    public void deleteExpense(@PathVariable Long id, @RequestParam(required = false) String reason, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (userId == null || !userService.isOwner(userId)) {
+            throw new ForbiddenException("Solo el Dueño puede eliminar gastos");
+        }
+        expenseService.deleteExpense(id, reason);
+    }
+
 }
