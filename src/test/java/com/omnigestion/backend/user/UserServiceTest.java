@@ -1,5 +1,6 @@
 package com.omnigestion.backend.user;
 
+import com.omnigestion.backend.InvalidCredentialsException;
 import com.omnigestion.backend.JwtUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -103,7 +104,7 @@ class UserServiceTest {
         User user = activeUser(passwordEncoder.encode("secret123"));
         when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        InvalidCredentialsException ex = assertThrows(InvalidCredentialsException.class,
                 () -> userService.login("test.user", "wrong"));
 
         assertEquals("Credenciales inválidas", ex.getMessage());
@@ -131,7 +132,7 @@ class UserServiceTest {
         user.setActive(false);
         when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        InvalidCredentialsException ex = assertThrows(InvalidCredentialsException.class,
                 () -> userService.login("test.user", "secret123"));
 
         assertEquals("Su usuario se encuentra deshabilitado. Contacte al administrador.", ex.getMessage());
@@ -143,7 +144,7 @@ class UserServiceTest {
         user.setActive(false);
         when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        InvalidCredentialsException ex = assertThrows(InvalidCredentialsException.class,
                 () -> userService.login("test.user", "wrong"));
 
         assertEquals("Credenciales inválidas", ex.getMessage());
@@ -155,7 +156,7 @@ class UserServiceTest {
         user.setDeleted(true);
         when(userRepository.findByUsername("test.user")).thenReturn(Optional.of(user));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        InvalidCredentialsException ex = assertThrows(InvalidCredentialsException.class,
                 () -> userService.login("test.user", "secret123"));
 
         assertEquals("Credenciales inválidas", ex.getMessage());

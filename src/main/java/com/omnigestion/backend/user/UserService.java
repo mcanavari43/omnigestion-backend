@@ -1,5 +1,6 @@
 package com.omnigestion.backend.user;
 
+import com.omnigestion.backend.InvalidCredentialsException;
 import com.omnigestion.backend.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -45,11 +46,11 @@ public class UserService {
         User user = userRepository.findByUsername(username)
                 .filter(u -> !Boolean.TRUE.equals(u.getDeleted()))
                 .filter(u -> passwordMatches(u, password))
-                .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
+                .orElseThrow(() -> new InvalidCredentialsException("Credenciales inválidas"));
 
         // Checked only after the password matches, so the message does not reveal which usernames exist
         if (!Boolean.TRUE.equals(user.getActive())) {
-            throw new IllegalArgumentException("Su usuario se encuentra deshabilitado. Contacte al administrador.");
+            throw new InvalidCredentialsException("Su usuario se encuentra deshabilitado. Contacte al administrador.");
         }
 
         UserDTO dto = toDTO(user);

@@ -6,11 +6,15 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
+// Only authenticates the request: which paths require authentication is decided in SecurityConfig
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -45,15 +49,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 Long userId = jwtUtil.extractUserId(token);
                 if (isEnabledUser(userId)) {
                     request.setAttribute("userId", userId);
-                    filterChain.doFilter(request, response);
-                    return;
+                    // No authorities: fine-grained permissions are checked in the controllers
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(userId, null, List.of());
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             }
         }
 
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType("application/json");
-        response.getWriter().write("{\"message\":\"Token inválido o ausente\"}");
+        filterChain.doFilter(request, response);
     }
 
     // A valid signature is not enough: deactivated or deleted users lose access immediately

@@ -42,7 +42,11 @@ public class ExpenseController {
     }
 
     @PostMapping("/{id}/receipt")
-    public ExpenseDTO uploadReceipt(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+    public ExpenseDTO uploadReceipt(@PathVariable Long id, @RequestParam("file") MultipartFile file, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (!userService.hasPermission(userId, "expense.create")) {
+            throw new ForbiddenException("No tiene permiso para registrar gastos");
+        }
         return expenseService.uploadReceipt(id, file);
     }
 
