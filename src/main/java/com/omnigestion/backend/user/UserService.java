@@ -29,7 +29,7 @@ public class UserService {
 
     public UserDTO createUser(UserDTO dto, String password) {
         if (userRepository.existsByUsername(dto.getUsername())) {
-            throw new IllegalArgumentException("Username already exists");
+            throw new IllegalArgumentException("Ya existe un usuario con ese nombre de usuario");
         }
         User user = new User();
         user.setName(dto.getName());
@@ -90,12 +90,15 @@ public class UserService {
     }
 
     public void deleteUser(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Debe indicar el motivo de la eliminación");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
         user.setDeleted(true);
         user.setActive(false);
-        user.setDeletionReason(reason);
+        user.setDeletionReason(reason.trim());
         userRepository.save(user);
     }
 

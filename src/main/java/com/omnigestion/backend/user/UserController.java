@@ -64,7 +64,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteUser(@PathVariable Long id, @RequestParam String reason, HttpServletRequest request) {
+    public void deleteUser(@PathVariable Long id, @RequestParam(required = false) String reason, HttpServletRequest request) {
         Long callerId = requireOwner(request);
         if (id.equals(callerId)) {
             throw new IllegalArgumentException("No puede eliminar su propio usuario");

@@ -230,4 +230,50 @@ class UserServiceTest {
         return user;
     }
 
+    @Test
+    void duplicateUsernameShouldBeRejected() {
+        // Arrange
+        UserDTO dto = new UserDTO();
+        dto.setUsername("test.user");
+        when(userRepository.existsByUsername("test.user")).thenReturn(true);
+
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.createUser(dto, "secret"));
+
+        // Assert
+        assertEquals("Ya existe un usuario con ese nombre de usuario", ex.getMessage());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteWithReasonShouldMarkUserDeleted() {
+        // Arrange
+        User user = new User();
+        user.setId(2L);
+        user.setActive(true);
+        user.setDeleted(false);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+
+        // Act
+        userService.deleteUser(2L, "Ya no trabaja en el negocio");
+
+        // Assert
+        verify(userRepository).save(user);
+        assertTrue(user.getDeleted());
+        assertFalse(user.getActive());
+        assertEquals("Ya no trabaja en el negocio", user.getDeletionReason());
+    }
+
+    @Test
+    void deleteWithBlankReasonShouldFail() {
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.deleteUser(2L, " "));
+
+        // Assert
+        assertEquals("Debe indicar el motivo de la eliminación", ex.getMessage());
+        verify(userRepository, never()).save(any());
+    }
+
 }

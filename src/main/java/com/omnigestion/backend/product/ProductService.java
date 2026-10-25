@@ -77,7 +77,7 @@ public class ProductService {
             registerPriceChange(product, "sale_price",product.getSalePrice(),dto.getSalePrice());
         }
         if (!product.getCostPrice().equals(dto.getCostPrice())) {
-            registerPriceChange(product, "sale_price",product.getCostPrice(),dto.getCostPrice());
+            registerPriceChange(product, "cost_price",product.getCostPrice(),dto.getCostPrice());
         }
 
         product.setName(dto.getName().toLowerCase().trim());
@@ -107,11 +107,14 @@ public class ProductService {
     }
 
     public void deleteProduct(Long id,String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Debe indicar el motivo de la eliminación");
+        }
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
         product.setActive(false);
-        product.setDeletionReason(reason);
+        product.setDeletionReason(reason.trim());
 
         productRepository.save(product);
     }

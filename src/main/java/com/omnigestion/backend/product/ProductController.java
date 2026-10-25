@@ -56,7 +56,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteProduct(@PathVariable Long id, @RequestParam String reason, HttpServletRequest request) {
+    public void deleteProduct(@PathVariable Long id, @RequestParam(required = false) String reason, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
         if (!userService.hasPermission(userId, "product.edit")) {
             throw new ForbiddenException("No tiene permiso para eliminar productos");
