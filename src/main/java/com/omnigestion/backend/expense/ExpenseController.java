@@ -27,7 +27,7 @@ public class ExpenseController {
             HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
         if (!userService.hasPermission(userId, "expense.view")) {
-            throw new com.omnigestion.backend.ForbiddenException("No tiene permiso para ver gastos");
+            throw new ForbiddenException("No tiene permiso para ver gastos");
         }
         return expenseService.filterExpenses(category, fromDate, toDate);
     }
@@ -36,7 +36,7 @@ public class ExpenseController {
     public ExpenseDTO createExpense(@RequestBody ExpenseDTO dto, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
         if (!userService.hasPermission(userId, "expense.create")) {
-            throw new com.omnigestion.backend.ForbiddenException("No tiene permiso para registrar gastos");
+            throw new ForbiddenException("No tiene permiso para registrar gastos");
         }
         return expenseService.createExpense(dto);
     }
