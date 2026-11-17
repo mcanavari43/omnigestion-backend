@@ -44,7 +44,7 @@ public class StockService {
         Stock stock = stockRepository.findForUpdateByProductId(productId)
             .orElseThrow(() -> new IllegalArgumentException("Stock no encontrado para ese producto"));
 
-            if (type.equals("in")) {
+            if ("in".equals(type)) {
                 stock.setCurrentQuantity(stock.getCurrentQuantity() + quantity);
             } else {
                 if (stock.getCurrentQuantity() < quantity) {

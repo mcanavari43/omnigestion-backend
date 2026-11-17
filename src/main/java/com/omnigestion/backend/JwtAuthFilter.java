@@ -28,14 +28,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        if (request.getMethod().equals("OPTIONS")) {
+        if ("OPTIONS".equals(request.getMethod())) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String path = request.getRequestURI();
 
-        if (path.equals("/api/users/login")
+        if ("/api/users/login".equals(path)
                 || path.startsWith("/uploads/")) {
             filterChain.doFilter(request, response);
             return;

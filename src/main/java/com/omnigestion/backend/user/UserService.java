@@ -110,7 +110,7 @@ public class UserService {
     }
 
     public boolean isOwner(Long userId) {
-        return userRepository.findById(userId).map(u -> u.getRole().equals("owner")).orElse(false);
+        return userRepository.findById(userId).map(u -> "owner".equals(u.getRole())).orElse(false);
     }
 
     @Transactional
@@ -133,7 +133,7 @@ public class UserService {
     }
 
     public boolean hasPermission(Long userId, String actionCode) {
-        if (userRepository.findById(userId).map(u -> u.getRole().equals("owner")).orElse(false)) {
+        if (userRepository.findById(userId).map(u -> "owner".equals(u.getRole())).orElse(false)) {
             return true;
         }
 

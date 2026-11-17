@@ -180,7 +180,7 @@ public class SaleService
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("La fecha estimada de llegada no es válida");
+            throw new IllegalArgumentException("La fecha estimada de llegada no es válida", e);
         }
     }
 
