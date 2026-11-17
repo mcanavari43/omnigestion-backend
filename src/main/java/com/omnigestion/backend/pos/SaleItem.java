@@ -4,7 +4,7 @@ import com.omnigestion.backend.product.Product;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "sale_item")
+@Table(name = "sale_item", indexes = @Index(name = "idx_sale_item_sale_id", columnList = "sale_id"))
 public class SaleItem {
 
     @Id

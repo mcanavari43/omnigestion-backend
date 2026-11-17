@@ -3,7 +3,7 @@ package com.omnigestion.backend.user;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "user_permissions")
+@Table(name = "user_permissions", indexes = @Index(name = "idx_user_permissions_user_id", columnList = "user_id"))
 public class UserPermission {
 
     @Id

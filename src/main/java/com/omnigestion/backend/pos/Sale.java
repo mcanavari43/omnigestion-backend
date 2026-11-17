@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "sale")
+@Table(name = "sale", indexes = @Index(name = "idx_sale_date", columnList = "date"))
 
 public class Sale {
 
