@@ -1,5 +1,6 @@
 package com.omnigestion.backend.pos;
 
+import com.omnigestion.backend.cash.CashSession;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +32,19 @@ public class Sale {
 
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL)
     private List<SaleItem> items;
+
+    // Register session the sale was charged in; null for sales recorded before cash registers existed.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cash_session_id")
+    private CashSession cashSession;
+
+    public CashSession getCashSession() {
+        return cashSession;
+    }
+
+    public void setCashSession(CashSession cashSession) {
+        this.cashSession = cashSession;
+    }
 
     public Long getId() {
         return id;

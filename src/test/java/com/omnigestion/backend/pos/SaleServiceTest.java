@@ -1,5 +1,7 @@
 package com.omnigestion.backend.pos;
 
+import com.omnigestion.backend.cash.CashSession;
+import com.omnigestion.backend.cash.CashSessionService;
 import com.omnigestion.backend.product.Product;
 import com.omnigestion.backend.product.ProductRepository;
 import com.omnigestion.backend.stock.StockService;
@@ -19,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -42,9 +45,20 @@ class SaleServiceTest {
     private SaleItemRepository saleItemRepository;
     @Mock
     private PendingOrderRepository pendingOrderRepository;
+    @Mock
+    private CashSessionService cashSessionService;
 
     @InjectMocks
     private SaleService saleService;
+
+    private static final Long USER_ID = 7L;
+
+    private CashSession openRegister() {
+        CashSession session = new CashSession();
+        session.setId(42L);
+        when(cashSessionService.requireOpenSession(USER_ID)).thenReturn(session);
+        return session;
+    }
 
     private SaleItemDTO pendingCartItem(int requestedQuantity, int availableStock) {
         Product product = new Product();
@@ -78,11 +92,12 @@ class SaleServiceTest {
     @Test
     void shouldCreatePendingOrderWhenStockIsInsufficient() {
         // Arrange
+        openRegister();
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(pendingCartItem(100, 0)));
 
         // Act
-        SaleDTO result = saleService.createSale(saleDto);
+        SaleDTO result = saleService.createSale(saleDto, USER_ID);
 
         // Assert
         // No item was confirmed, so no Sale exists and createSale returns null by contract.
@@ -95,6 +110,7 @@ class SaleServiceTest {
     @Test
     void shouldSplitSaleWhenStockIsPartial() {
         // Arrange
+        openRegister();
         SaleItemDTO itemDto = pendingCartItem(3, 2);
         itemDto.setSplitSale(true);
         SaleDTO saleDto = new SaleDTO();
@@ -102,7 +118,7 @@ class SaleServiceTest {
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.createSale(saleDto);
+        SaleDTO result = saleService.createSale(saleDto, USER_ID);
 
         // Assert
         verify(stockService).adjustStock(1L, "out", 2, "venta");
@@ -133,11 +149,12 @@ class SaleServiceTest {
     @Test
     void shouldRejectDeliveryIfNotPending() {
         // Arrange
+        openRegister();
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("delivered", 2)));
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.markAsDelivered(1L, "cash"));
+                () -> saleService.markAsDelivered(1L, "cash", USER_ID));
 
         // Assert
         assertEquals("El pedido no está pendiente", ex.getMessage());
@@ -148,13 +165,14 @@ class SaleServiceTest {
     @Test
     void shouldRejectDeliveryWithoutStock() {
         // Arrange
+        openRegister();
         PendingOrder order = pendingOrder("pending", 5);
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(stockService.getAvailableQuantity(1L)).thenReturn(2);
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.markAsDelivered(1L, "cash"));
+                () -> saleService.markAsDelivered(1L, "cash", USER_ID));
 
         // Assert
         assertEquals("Stock insuficiente: registre el ingreso de la mercadería antes de entregar el pedido", ex.getMessage());
@@ -167,13 +185,14 @@ class SaleServiceTest {
     @Test
     void shouldDecrementStockOnDelivery() {
         // Arrange
+        openRegister();
         PendingOrder order = pendingOrder("pending", 5);
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(stockService.getAvailableQuantity(1L)).thenReturn(5);
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.markAsDelivered(1L, "credit");
+        SaleDTO result = saleService.markAsDelivered(1L, "credit", USER_ID);
 
         // Assert
         verify(stockService).adjustStock(1L, "out", 5, "entrega pedido");
@@ -216,11 +235,12 @@ class SaleServiceTest {
     @Test
     void shouldRejectMissingArrivalDate() {
         // Arrange
+        openRegister();
         SaleDTO saleDto = pendingSale(" ");
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.createSale(saleDto));
+                () -> saleService.createSale(saleDto, USER_ID));
 
         // Assert
         assertEquals("Debe indicar la fecha estimada de llegada", ex.getMessage());
@@ -232,11 +252,12 @@ class SaleServiceTest {
     @Test
     void shouldRejectInvalidArrivalDate() {
         // Arrange
+        openRegister();
         SaleDTO saleDto = pendingSale("not-a-date");
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.createSale(saleDto));
+                () -> saleService.createSale(saleDto, USER_ID));
 
         // Assert
         assertEquals("La fecha estimada de llegada no es válida", ex.getMessage());
@@ -262,12 +283,13 @@ class SaleServiceTest {
     @Test
     void shouldDecrementStockOnSale() {
         // Arrange
+        openRegister();
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(1L, 3)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.createSale(saleDto);
+        SaleDTO result = saleService.createSale(saleDto, USER_ID);
 
         // Assert
         verify(stockService).adjustStock(1L, "out", 3, "venta");
@@ -281,12 +303,13 @@ class SaleServiceTest {
     @Test
     void shouldLockInIdOrderAndKeepCartOrder() {
         // Arrange
+        openRegister();
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(5L, 1), cartItem(2L, 1)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.createSale(saleDto);
+        SaleDTO result = saleService.createSale(saleDto, USER_ID);
 
         // Assert
         verify(stockService).lockStock(List.of(2L, 5L));
@@ -310,7 +333,7 @@ class SaleServiceTest {
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.createSale(saleDto));
+                () -> saleService.createSale(saleDto, USER_ID));
 
         // Assert
         assertEquals("La cantidad de cada producto debe ser mayor a cero", ex.getMessage());
@@ -324,13 +347,14 @@ class SaleServiceTest {
     @ValueSource(strings = {"cash", "debit", "credit", "transfer", "mercadopago"})
     void shouldAcceptValidPaymentMethodOnSale(String paymentMethod) {
         // Arrange
+        openRegister();
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(1L, 1)));
         saleDto.setPaymentMethod(paymentMethod);
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.createSale(saleDto);
+        SaleDTO result = saleService.createSale(saleDto, USER_ID);
 
         // Assert
         assertEquals(paymentMethod, result.getPaymentMethod());
@@ -339,12 +363,13 @@ class SaleServiceTest {
     @Test
     void shouldDefaultNullPaymentMethodToCashOnSale() {
         // Arrange
+        openRegister();
         SaleDTO saleDto = new SaleDTO();
         saleDto.setItems(List.of(cartItem(1L, 1)));
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.createSale(saleDto);
+        SaleDTO result = saleService.createSale(saleDto, USER_ID);
 
         // Assert
         assertEquals("cash", result.getPaymentMethod());
@@ -363,7 +388,7 @@ class SaleServiceTest {
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.createSale(saleDto));
+                () -> saleService.createSale(saleDto, USER_ID));
 
         // Assert
         assertEquals("Medio de pago no válido", ex.getMessage());
@@ -376,12 +401,13 @@ class SaleServiceTest {
     @ValueSource(strings = {"cash", "debit", "credit", "transfer", "mercadopago"})
     void shouldAcceptValidPaymentMethodOnDelivery(String paymentMethod) {
         // Arrange
+        openRegister();
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("pending", 1)));
         when(stockService.getAvailableQuantity(1L)).thenReturn(1);
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.markAsDelivered(1L, paymentMethod);
+        SaleDTO result = saleService.markAsDelivered(1L, paymentMethod, USER_ID);
 
         // Assert
         assertEquals(paymentMethod, result.getPaymentMethod());
@@ -390,12 +416,13 @@ class SaleServiceTest {
     @Test
     void shouldDefaultNullPaymentMethodToCashOnDelivery() {
         // Arrange
+        openRegister();
         when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("pending", 1)));
         when(stockService.getAvailableQuantity(1L)).thenReturn(1);
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.markAsDelivered(1L, null);
+        SaleDTO result = saleService.markAsDelivered(1L, null, USER_ID);
 
         // Assert
         assertEquals("cash", result.getPaymentMethod());
@@ -408,12 +435,88 @@ class SaleServiceTest {
 
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> saleService.markAsDelivered(1L, "card"));
+                () -> saleService.markAsDelivered(1L, "card", USER_ID));
 
         // Assert
         assertEquals("Medio de pago no válido", ex.getMessage());
         verify(pendingOrderRepository, never()).findById(anyLong());
         verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
         verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectSaleWithoutOpenRegister() {
+        // Arrange
+        SaleItemDTO itemDto = new SaleItemDTO();
+        itemDto.setProductId(1L);
+        itemDto.setQuantity(1);
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(itemDto));
+        when(cashSessionService.requireOpenSession(USER_ID))
+                .thenThrow(new IllegalArgumentException("Abrí la caja antes de vender"));
+
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> saleService.createSale(saleDto, USER_ID));
+
+        // Assert
+        assertEquals("Abrí la caja antes de vender", ex.getMessage());
+        verify(stockService, never()).lockStock(any());
+        verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
+        verify(saleRepository, never()).save(any());
+        verify(saleItemRepository, never()).save(any());
+        verify(pendingOrderRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldLinkSaleToOpenRegister() {
+        // Arrange
+        CashSession session = openRegister();
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(cartItem(1L, 2)));
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        saleService.createSale(saleDto, USER_ID);
+
+        // Assert
+        ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository).save(captor.capture());
+        assertSame(session, captor.getValue().getCashSession());
+    }
+
+    @Test
+    void shouldRejectDeliveryWithoutOpenRegister() {
+        // Arrange
+        when(cashSessionService.requireOpenSession(USER_ID))
+                .thenThrow(new IllegalArgumentException("Abrí la caja antes de vender"));
+
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> saleService.markAsDelivered(1L, "cash", USER_ID));
+
+        // Assert
+        assertEquals("Abrí la caja antes de vender", ex.getMessage());
+        verify(pendingOrderRepository, never()).findById(anyLong());
+        verify(pendingOrderRepository, never()).save(any());
+        verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldLinkDeliveryToOpenRegister() {
+        // Arrange
+        CashSession session = openRegister();
+        when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("pending", 1)));
+        when(stockService.getAvailableQuantity(1L)).thenReturn(1);
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        saleService.markAsDelivered(1L, "debit", USER_ID);
+
+        // Assert
+        ArgumentCaptor<Sale> captor = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository).save(captor.capture());
+        assertSame(session, captor.getValue().getCashSession());
     }
 }

@@ -25,7 +25,7 @@ public class SaleController {
         if (!userService.hasPermission(userId, "sale.create")) {
             throw new ForbiddenException("No tiene permiso para registrar ventas");
         }
-        return saleService.createSale(dto);
+        return saleService.createSale(dto, userId);
     }
 
     @GetMapping
@@ -61,7 +61,7 @@ public class SaleController {
         if (!userService.hasPermission(userId, "pending_order.manage")) {
             throw new ForbiddenException("No tiene permiso para gestionar pedidos pendientes");
         }
-        return saleService.markAsDelivered(id, paymentMethod);
+        return saleService.markAsDelivered(id, paymentMethod, userId);
     }
 
     @PostMapping("/pending-orders/{id}/cancel")

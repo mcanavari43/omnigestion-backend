@@ -1,5 +1,7 @@
 package com.omnigestion.backend.pos;
 
+import com.omnigestion.backend.cash.CashSession;
+import com.omnigestion.backend.cash.CashSessionService;
 import com.omnigestion.backend.product.Product;
 import com.omnigestion.backend.product.ProductRepository;
 import com.omnigestion.backend.stock.StockService;
@@ -32,10 +34,13 @@ public class SaleService
     @Autowired
     private PendingOrderRepository pendingOrderRepository;
 
+    @Autowired
+    private CashSessionService cashSessionService;
+
     static final Set<String> VALID_PAYMENT_METHODS = Set.of("cash", "debit", "credit", "transfer", "mercadopago");
 
     @Transactional
-    public SaleDTO createSale(SaleDTO dto) {
+    public SaleDTO createSale(SaleDTO dto, Long userId) {
         Sale sale = new Sale();
         sale.setPaymentMethod(resolvePaymentMethod(dto.getPaymentMethod()));
 
@@ -51,6 +56,10 @@ public class SaleService
                 throw new IllegalArgumentException("La cantidad de cada producto debe ser mayor a cero");
             }
         }
+
+        // Selling requires the seller's register to be open; checked before any stock is locked.
+        CashSession cashSession = cashSessionService.requireOpenSession(userId);
+        sale.setCashSession(cashSession);
 
         List<SaleItem> confirmedItems = new ArrayList<>();
         double total = 0;
@@ -148,8 +157,11 @@ public class SaleService
     }
 
     @Transactional
-    public SaleDTO markAsDelivered(Long pendingOrderId, String paymentMethod) {
+    public SaleDTO markAsDelivered(Long pendingOrderId, String paymentMethod, Long userId) {
         String resolvedPaymentMethod = resolvePaymentMethod(paymentMethod);
+
+        // Delivering charges the customer, so it also requires an open register.
+        CashSession cashSession = cashSessionService.requireOpenSession(userId);
 
         PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
                 .orElseThrow(() -> new IllegalArgumentException("Orden pendiente no encontrada"));
@@ -170,6 +182,7 @@ public class SaleService
 
         Sale sale = new Sale();
         sale.setPaymentMethod(resolvedPaymentMethod);
+        sale.setCashSession(cashSession);
         saleItem.setSale(sale);
         sale.setItems(List.of(saleItem));
         sale.setTotal(saleItem.getUnitPrice() * saleItem.getQuantity());
