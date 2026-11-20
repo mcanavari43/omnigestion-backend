@@ -173,12 +173,12 @@ class SaleServiceTest {
         when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Act
-        SaleDTO result = saleService.markAsDelivered(1L, "card");
+        SaleDTO result = saleService.markAsDelivered(1L, "credit");
 
         // Assert
         verify(stockService).adjustStock(1L, "out", 5, "entrega pedido");
         assertEquals("delivered", order.getStatus());
-        assertEquals("card", result.getPaymentMethod());
+        assertEquals("credit", result.getPaymentMethod());
         assertEquals(500.0, result.getTotal());
     }
 
@@ -318,5 +318,102 @@ class SaleServiceTest {
         verify(saleRepository, never()).save(any());
         verify(saleItemRepository, never()).save(any());
         verify(pendingOrderRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cash", "debit", "credit", "transfer", "mercadopago"})
+    void shouldAcceptValidPaymentMethodOnSale(String paymentMethod) {
+        // Arrange
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(cartItem(1L, 1)));
+        saleDto.setPaymentMethod(paymentMethod);
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        SaleDTO result = saleService.createSale(saleDto);
+
+        // Assert
+        assertEquals(paymentMethod, result.getPaymentMethod());
+    }
+
+    @Test
+    void shouldDefaultNullPaymentMethodToCashOnSale() {
+        // Arrange
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(cartItem(1L, 1)));
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        SaleDTO result = saleService.createSale(saleDto);
+
+        // Assert
+        assertEquals("cash", result.getPaymentMethod());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"card", "bitcoin", "", "CASH"})
+    void shouldRejectInvalidPaymentMethodOnSale(String paymentMethod) {
+        // Arrange
+        SaleItemDTO itemDto = new SaleItemDTO();
+        itemDto.setProductId(1L);
+        itemDto.setQuantity(1);
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(itemDto));
+        saleDto.setPaymentMethod(paymentMethod);
+
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> saleService.createSale(saleDto));
+
+        // Assert
+        assertEquals("Medio de pago no válido", ex.getMessage());
+        verify(stockService, never()).lockStock(any());
+        verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
+        verify(saleRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cash", "debit", "credit", "transfer", "mercadopago"})
+    void shouldAcceptValidPaymentMethodOnDelivery(String paymentMethod) {
+        // Arrange
+        when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("pending", 1)));
+        when(stockService.getAvailableQuantity(1L)).thenReturn(1);
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        SaleDTO result = saleService.markAsDelivered(1L, paymentMethod);
+
+        // Assert
+        assertEquals(paymentMethod, result.getPaymentMethod());
+    }
+
+    @Test
+    void shouldDefaultNullPaymentMethodToCashOnDelivery() {
+        // Arrange
+        when(pendingOrderRepository.findById(1L)).thenReturn(Optional.of(pendingOrder("pending", 1)));
+        when(stockService.getAvailableQuantity(1L)).thenReturn(1);
+        when(saleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        SaleDTO result = saleService.markAsDelivered(1L, null);
+
+        // Assert
+        assertEquals("cash", result.getPaymentMethod());
+    }
+
+    @Test
+    void shouldRejectInvalidPaymentMethodOnDelivery() {
+        // Arrange
+        // No stubbing: validation must fail before the pending order is even loaded.
+
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> saleService.markAsDelivered(1L, "card"));
+
+        // Assert
+        assertEquals("Medio de pago no válido", ex.getMessage());
+        verify(pendingOrderRepository, never()).findById(anyLong());
+        verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
+        verify(saleRepository, never()).save(any());
     }
 }

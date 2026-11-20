@@ -12,6 +12,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 @Service
 public class SaleService
@@ -31,10 +32,12 @@ public class SaleService
     @Autowired
     private PendingOrderRepository pendingOrderRepository;
 
+    static final Set<String> VALID_PAYMENT_METHODS = Set.of("cash", "debit", "credit", "transfer", "mercadopago");
+
     @Transactional
     public SaleDTO createSale(SaleDTO dto) {
         Sale sale = new Sale();
-        sale.setPaymentMethod(dto.getPaymentMethod() != null ? dto.getPaymentMethod() : "cash");
+        sale.setPaymentMethod(resolvePaymentMethod(dto.getPaymentMethod()));
 
         // Validate every item before touching stock, so an invalid cart changes nothing.
         if (dto.getItems() == null || dto.getItems().isEmpty()) {
@@ -146,6 +149,8 @@ public class SaleService
 
     @Transactional
     public SaleDTO markAsDelivered(Long pendingOrderId, String paymentMethod) {
+        String resolvedPaymentMethod = resolvePaymentMethod(paymentMethod);
+
         PendingOrder pendingOrder = pendingOrderRepository.findById(pendingOrderId)
                 .orElseThrow(() -> new IllegalArgumentException("Orden pendiente no encontrada"));
 
@@ -164,7 +169,7 @@ public class SaleService
         pendingOrderRepository.save(pendingOrder);
 
         Sale sale = new Sale();
-        sale.setPaymentMethod(paymentMethod != null ? paymentMethod : "cash");
+        sale.setPaymentMethod(resolvedPaymentMethod);
         saleItem.setSale(sale);
         sale.setItems(List.of(saleItem));
         sale.setTotal(saleItem.getUnitPrice() * saleItem.getQuantity());
@@ -184,6 +189,17 @@ public class SaleService
 
         pendingOrder.setStatus("cancelled");
         pendingOrderRepository.save(pendingOrder);
+    }
+
+    // Null keeps the historical default; anything outside the supported set is rejected.
+    private String resolvePaymentMethod(String paymentMethod) {
+        if (paymentMethod == null) {
+            return "cash";
+        }
+        if (!VALID_PAYMENT_METHODS.contains(paymentMethod)) {
+            throw new IllegalArgumentException("Medio de pago no válido");
+        }
+        return paymentMethod;
     }
 
     private LocalDate parseEstimatedArrivalDate(String value) {
