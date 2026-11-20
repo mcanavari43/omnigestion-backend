@@ -5,6 +5,9 @@ import com.omnigestion.backend.product.ProductRepository;
 import com.omnigestion.backend.stock.StockService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -294,4 +297,26 @@ class SaleServiceTest {
         assertEquals(5L, result.getItems().get(0).getProductId());
     }
 
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(ints = {0, -1})
+    void shouldRejectSaleWithNullOrNonPositiveQuantity(Integer quantity) {
+        // Arrange
+        SaleItemDTO itemDto = new SaleItemDTO();
+        itemDto.setProductId(1L);
+        itemDto.setQuantity(quantity);
+        SaleDTO saleDto = new SaleDTO();
+        saleDto.setItems(List.of(itemDto));
+
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> saleService.createSale(saleDto));
+
+        // Assert
+        assertEquals("La cantidad de cada producto debe ser mayor a cero", ex.getMessage());
+        verify(stockService, never()).lockStock(any());
+        verify(saleRepository, never()).save(any());
+        verify(saleItemRepository, never()).save(any());
+        verify(pendingOrderRepository, never()).save(any());
+    }
 }

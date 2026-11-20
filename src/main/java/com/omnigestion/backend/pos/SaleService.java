@@ -36,6 +36,19 @@ public class SaleService
         Sale sale = new Sale();
         sale.setPaymentMethod(dto.getPaymentMethod() != null ? dto.getPaymentMethod() : "cash");
 
+        // Validate every item before touching stock, so an invalid cart changes nothing.
+        if (dto.getItems() == null || dto.getItems().isEmpty()) {
+            throw new IllegalArgumentException("La venta debe tener al menos un producto");
+        }
+        for (SaleItemDTO itemDto : dto.getItems()) {
+            if (itemDto == null || itemDto.getProductId() == null) {
+                throw new IllegalArgumentException("Falta el producto en un ítem de la venta");
+            }
+            if (itemDto.getQuantity() == null || itemDto.getQuantity() <= 0) {
+                throw new IllegalArgumentException("La cantidad de cada producto debe ser mayor a cero");
+            }
+        }
+
         List<SaleItem> confirmedItems = new ArrayList<>();
         double total = 0;
 

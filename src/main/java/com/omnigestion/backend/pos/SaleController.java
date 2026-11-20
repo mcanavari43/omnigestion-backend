@@ -3,6 +3,7 @@ package com.omnigestion.backend.pos;
 import com.omnigestion.backend.ForbiddenException;
 import com.omnigestion.backend.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +20,7 @@ public class SaleController {
     private UserService userService;
 
     @PostMapping
-    public SaleDTO createSale(@RequestBody SaleDTO dto, HttpServletRequest request) {
+    public SaleDTO createSale(@Valid @RequestBody SaleDTO dto, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
         if (!userService.hasPermission(userId, "sale.create")) {
             throw new ForbiddenException("No tiene permiso para registrar ventas");

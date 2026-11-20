@@ -1,8 +1,14 @@
 package com.omnigestion.backend.pos;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 public class SaleItemDTO {
 
+    @NotNull(message = "Falta el producto en un ítem de la venta")
     private Long productId;
+    @NotNull(message = "La cantidad de cada producto debe ser mayor a cero")
+    @Positive(message = "La cantidad de cada producto debe ser mayor a cero")
     private Integer quantity;
     private Double unitPrice;
     private String productName;

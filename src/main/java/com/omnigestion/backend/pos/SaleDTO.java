@@ -1,5 +1,9 @@
 package com.omnigestion.backend.pos;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
 import java.util.List;
 
 public class SaleDTO {
@@ -58,6 +62,6 @@ public class SaleDTO {
         this.items = items;
     }
 
-    private List<SaleItemDTO>
-            items;
+    @NotEmpty(message = "La venta debe tener al menos un producto")
+    private List<@NotNull(message = "La venta tiene un producto vacío") @Valid SaleItemDTO> items;
 }
