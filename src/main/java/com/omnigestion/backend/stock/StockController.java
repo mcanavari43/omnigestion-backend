@@ -47,6 +47,11 @@ public class StockController {
         if (!userService.hasPermission(userId, "stock.adjust")) {
             throw new ForbiddenException("No tiene permiso para ajustar stock");
         }
+        // Employees may only receive goods; any decrease must go through a sale so it is charged
+        // and recorded in the sales history.
+        if (!"in".equals(type) && !userService.isOwner(userId)) {
+            throw new ForbiddenException("Solo el Dueño puede registrar salidas de stock. Las ventas se registran en Facturación.");
+        }
         return stockService.adjustStock(productId, type, quantity, reason);
     }
 
@@ -56,8 +61,8 @@ public class StockController {
             @RequestParam Integer minimumQuantity,
             HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
-        if (!userService.hasPermission(userId, "stock.adjust")) {
-            throw new ForbiddenException("No tiene permiso para ajustar stock");
+        if (userId == null || !userService.isOwner(userId)) {
+            throw new ForbiddenException("Solo el Dueño puede cambiar el stock mínimo");
         }
         return stockService.setMinimumQuantity(productId, minimumQuantity);
     }

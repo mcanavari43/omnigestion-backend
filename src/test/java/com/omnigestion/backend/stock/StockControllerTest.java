@@ -74,16 +74,92 @@ class StockControllerTest {
     }
 
     @Test
-    void setMinimumWithoutStockAdjustShouldBeForbidden() {
+    void setMinimumByEmployeeShouldBeForbidden() {
         // Arrange
         MockHttpServletRequest request = requestFrom(2L);
-        when(userService.hasPermission(2L, "stock.adjust")).thenReturn(false);
+        when(userService.isOwner(2L)).thenReturn(false);
 
         // Act
         assertThrows(ForbiddenException.class, () -> stockController.setMinimumQuantity(1L, 3, request));
 
         // Assert
         verify(stockService, never()).setMinimumQuantity(anyLong(), anyInt());
+    }
+
+    @Test
+    void employeeShouldBeAbleToReceiveGoods() {
+        // Arrange
+        MockHttpServletRequest request = requestFrom(2L);
+        when(userService.hasPermission(2L, "stock.adjust")).thenReturn(true);
+        StockDTO updated = new StockDTO();
+        when(stockService.adjustStock(1L, "in", 10, "proveedor")).thenReturn(updated);
+
+        // Act
+        StockDTO result = stockController.adjustStock(1L, "in", 10, "proveedor", request);
+
+        // Assert
+        assertEquals(updated, result);
+    }
+
+    @Test
+    void employeeShouldNotDecreaseStockByHand() {
+        // Arrange
+        MockHttpServletRequest request = requestFrom(2L);
+        when(userService.hasPermission(2L, "stock.adjust")).thenReturn(true);
+        when(userService.isOwner(2L)).thenReturn(false);
+
+        // Act
+        ForbiddenException ex = assertThrows(ForbiddenException.class,
+                () -> stockController.adjustStock(1L, "out", 2, "venta", request));
+
+        // Assert
+        assertEquals("Solo el Dueño puede registrar salidas de stock. Las ventas se registran en Facturación.", ex.getMessage());
+        verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
+    }
+
+    @Test
+    void ownerShouldBeAbleToDecreaseStock() {
+        // Arrange
+        MockHttpServletRequest request = requestFrom(1L);
+        when(userService.hasPermission(1L, "stock.adjust")).thenReturn(true);
+        when(userService.isOwner(1L)).thenReturn(true);
+        StockDTO updated = new StockDTO();
+        when(stockService.adjustStock(1L, "out", 2, "rotura")).thenReturn(updated);
+
+        // Act
+        StockDTO result = stockController.adjustStock(1L, "out", 2, "rotura", request);
+
+        // Assert
+        assertEquals(updated, result);
+    }
+
+    @Test
+    void employeeShouldNotBypassTheRuleWithAnotherCase() {
+        // Arrange
+        MockHttpServletRequest request = requestFrom(2L);
+        when(userService.hasPermission(2L, "stock.adjust")).thenReturn(true);
+        when(userService.isOwner(2L)).thenReturn(false);
+
+        // Act
+        assertThrows(ForbiddenException.class, () -> stockController.adjustStock(1L, "IN", 5, "proveedor", request));
+
+        // Assert
+        verify(stockService, never()).adjustStock(anyLong(), anyString(), anyInt(), anyString());
+    }
+
+    @Test
+    void ownerShouldBeAbleToChangeTheMinimum() {
+        // Arrange
+        MockHttpServletRequest request = requestFrom(1L);
+        when(userService.isOwner(1L)).thenReturn(true);
+        StockDTO updated = new StockDTO();
+        when(stockService.setMinimumQuantity(1L, 3)).thenReturn(updated);
+
+        // Act
+        StockDTO result = stockController.setMinimumQuantity(1L, 3, request);
+
+        // Assert
+        assertEquals(updated, result);
     }
 
     private MockHttpServletRequest requestFrom(Long userId) {
