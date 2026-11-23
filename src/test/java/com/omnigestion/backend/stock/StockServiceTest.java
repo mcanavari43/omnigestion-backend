@@ -148,4 +148,31 @@ class StockServiceTest {
         verify(stockMovementRepository).save(any(StockMovement.class));
     }
 
+    @Test
+    void shouldRejectNegativeMinimum() {
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> stockService.setMinimumQuantity(1L, -1));
+
+        // Assert
+        assertEquals("El stock mínimo debe ser un número entero mayor o igual a cero", ex.getMessage());
+        verify(stockRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldAcceptZeroMinimum() {
+        // Arrange
+        Stock stock = stockWith(3);
+        stock.setMinimumQuantity(5);
+        when(stockRepository.findByProductId(1L)).thenReturn(Optional.of(stock));
+        when(stockRepository.save(stock)).thenReturn(stock);
+
+        // Act
+        StockDTO result = stockService.setMinimumQuantity(1L, 0);
+
+        // Assert
+        assertEquals(0, result.getMinimumQuantity());
+        verify(stockRepository).save(stock);
+    }
+
 }

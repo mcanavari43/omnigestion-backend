@@ -72,6 +72,10 @@ public class StockService {
         }
 
         public StockDTO setMinimumQuantity(Long productId, Integer minimumQuantity) {
+            if (minimumQuantity == null || minimumQuantity < 0) {
+                throw new IllegalArgumentException("El stock mínimo debe ser un número entero mayor o igual a cero");
+            }
+
             Stock stock = stockRepository.findByProductId(productId)
                     .orElseThrow(() -> new IllegalArgumentException("Stock no encontrado para ese producto"));
 
