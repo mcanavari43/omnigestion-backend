@@ -36,6 +36,15 @@ public class StockController {
         return stockService.listLowStock();
     }
 
+    @GetMapping("/{productId}/movements")
+    public List<StockMovementDTO> getMovements(@PathVariable Long productId, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (!userService.hasPermission(userId, "product.view")) {
+            throw new ForbiddenException("No tiene permiso para ver stock");
+        }
+        return stockService.listMovements(productId);
+    }
+
     @PostMapping("/{productId}/movements")
     public StockDTO adjustStock(
             @PathVariable Long productId,

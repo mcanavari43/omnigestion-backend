@@ -102,6 +102,19 @@ class StockControllerTest {
     }
 
     @Test
+    void movementsWithoutProductViewShouldBeForbidden() {
+        // Arrange
+        MockHttpServletRequest request = requestFrom(2L);
+        when(userService.hasPermission(2L, "product.view")).thenReturn(false);
+
+        // Act
+        assertThrows(ForbiddenException.class, () -> stockController.getMovements(1L, request));
+
+        // Assert
+        verify(stockService, never()).listMovements(anyLong());
+    }
+
+    @Test
     void employeeShouldNotDecreaseStockByHand() {
         // Arrange
         MockHttpServletRequest request = requestFrom(2L);

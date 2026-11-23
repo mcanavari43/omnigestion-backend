@@ -85,6 +85,13 @@ public class StockService {
             return toDTO(saved);
         }
 
+        // Movement history of a product, newest first (RF-13).
+        public List<StockMovementDTO> listMovements(Long productId) {
+            return stockMovementRepository.findByProductIdOrderByDateDesc(productId).stream()
+                    .map(this::toMovementDTO)
+                    .collect(Collectors.toList());
+        }
+
         public boolean checkAvailability(Long productId, Integer quantity) {
             Stock stock = stockRepository.findByProductId(productId)
                     .orElseThrow(() -> new IllegalArgumentException("Stock no encontrado para ese producto"));
@@ -105,6 +112,15 @@ public class StockService {
             return stockRepository.findForUpdateByProductId(productId)
                 .map(Stock::getCurrentQuantity)
                 .orElse(0);
+        }
+
+        private StockMovementDTO toMovementDTO(StockMovement movement) {
+            StockMovementDTO dto = new StockMovementDTO();
+            dto.setDate(movement.getDate().toString());
+            dto.setType(movement.getType());
+            dto.setQuantity(movement.getQuantity());
+            dto.setReason(movement.getReason());
+            return dto;
         }
 
         private StockDTO toDTO (Stock stock){

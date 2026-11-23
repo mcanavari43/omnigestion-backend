@@ -7,6 +7,8 @@ import org.mockito.Mock;
 import com.omnigestion.backend.product.Product;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -173,6 +175,27 @@ class StockServiceTest {
         // Assert
         assertEquals(0, result.getMinimumQuantity());
         verify(stockRepository).save(stock);
+    }
+
+    @Test
+    void movementsShouldMapTheRepositoryOrder() {
+        // Arrange
+        StockMovement movement = new StockMovement();
+        movement.setDate(LocalDateTime.of(2026, 9, 7, 10, 30));
+        movement.setType("in");
+        movement.setQuantity(12);
+        movement.setReason("Compra a proveedor");
+        when(stockMovementRepository.findByProductIdOrderByDateDesc(1L)).thenReturn(List.of(movement));
+
+        // Act
+        List<StockMovementDTO> result = stockService.listMovements(1L);
+
+        // Assert
+        assertEquals(1, result.size());
+        assertEquals("2026-09-07T10:30", result.get(0).getDate());
+        assertEquals("in", result.get(0).getType());
+        assertEquals(12, result.get(0).getQuantity());
+        assertEquals("Compra a proveedor", result.get(0).getReason());
     }
 
 }
