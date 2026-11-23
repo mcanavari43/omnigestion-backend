@@ -92,9 +92,9 @@ ALTER TABLE stock_movement RENAME COLUMN tpye TO type;
 
 ---
 
-## 8. Contraseñas guardadas en texto plano (pendiente de resolver)
+## 8. Contraseñas guardadas en texto plano (resuelto)
 
-**Estado:** Pendiente, identificado conscientemente durante el desarrollo del módulo Usuarios.
+**Estado:** Resuelto (SCRUM-48). Las contraseñas se guardan con `BCryptPasswordEncoder` (`PasswordConfig.java`). Las contraseñas heredadas en texto plano se migran a BCrypt en el primer inicio de sesión correcto (`UserService`). El texto de abajo describe la situación original.
 
 **Descripción:** El campo `passwordHash` en `User` actualmente almacena la contraseña sin ningún tipo de encriptación. Se decidió posponer la implementación de `BCryptPasswordEncoder` (Spring Security) para priorizar completar la funcionalidad end-to-end de los 5 módulos antes de la fecha de entrega.
 
@@ -104,4 +104,4 @@ ALTER TABLE stock_movement RENAME COLUMN tpye TO type;
 
 ---
 
-*Última actualización: 07/09/2026*
+*Última actualización: 23/11/2026*
