@@ -45,6 +45,16 @@ public class ExpenseController {
         return expenseService.getTotalsByCategory(fromDate, toDate);
     }
 
+    // Similar existing categories for the "Otra…" field, to avoid near-duplicates (RF-25).
+    @GetMapping("/categories/suggest")
+    public List<String> suggestCategories(@RequestParam(defaultValue = "") String q, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (!userService.hasPermission(userId, "expense.create")) {
+            throw new ForbiddenException("No tiene permiso para registrar gastos");
+        }
+        return expenseService.suggestSimilarCategories(q);
+    }
+
     @PostMapping
     public ExpenseDTO createExpense(@RequestBody ExpenseDTO dto, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");

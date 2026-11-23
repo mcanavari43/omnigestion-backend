@@ -48,6 +48,28 @@ class ExpenseServiceTest {
     }
 
     @Test
+    void suggestShouldReturnPrefixAndTypoMatchesButNotTheSameCategory() {
+        // Arrange
+        when(expenseRepository.findDistinctCategories()).thenReturn(List.of("nafta", "insumos", "peajes", "naftas"));
+
+        // Act
+        List<String> fromPrefix = expenseService.suggestSimilarCategories("Naf");
+        List<String> fromTypo = expenseService.suggestSimilarCategories("peajez");
+        List<String> exact = expenseService.suggestSimilarCategories("insumos");
+
+        // Assert
+        assertEquals(List.of("nafta", "naftas"), fromPrefix);
+        assertEquals(List.of("peajes"), fromTypo);
+        assertEquals(List.of(), exact);
+    }
+
+    @Test
+    void suggestWithBlankInputShouldReturnNothing() {
+        assertEquals(List.of(), expenseService.suggestSimilarCategories("  "));
+        verify(expenseRepository, never()).findDistinctCategories();
+    }
+
+    @Test
     void filterWithInvalidDateShouldFailAsBadRequest() {
         // Act
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,

@@ -71,12 +71,18 @@ public class ExpenseService {
     }
 
     public List<String> suggestSimilarCategories(String input) {
-        String normalized = input.toLowerCase().trim();
+        String normalized = input == null ? "" : input.toLowerCase().trim();
+        if (normalized.isEmpty()) {
+            return List.of();
+        }
 
         List<String> existingCategories = expenseRepository.findDistinctCategories();
 
+        // Prefix matches help while the user is still typing; edit distance <= 2 catches typos
         return existingCategories.stream()
-                .filter(cat -> levenshteinDistance(cat, normalized) <= 2 && !cat.equals(normalized))
+                .filter(cat -> !cat.equals(normalized)
+                        && (cat.startsWith(normalized) || levenshteinDistance(cat, normalized) <= 2))
+                .sorted()
                 .collect(Collectors.toList());
     }
 
