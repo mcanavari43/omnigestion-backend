@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/expenses")
@@ -30,6 +31,18 @@ public class ExpenseController {
             throw new ForbiddenException("No tiene permiso para ver gastos");
         }
         return expenseService.filterExpenses(category, fromDate, toDate);
+    }
+
+    @GetMapping("/summary")
+    public Map<String, Double> getSummary(
+            @RequestParam(required = false) String fromDate,
+            @RequestParam(required = false) String toDate,
+            HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (!userService.hasPermission(userId, "expense.view")) {
+            throw new ForbiddenException("No tiene permiso para ver gastos");
+        }
+        return expenseService.getTotalsByCategory(fromDate, toDate);
     }
 
     @PostMapping

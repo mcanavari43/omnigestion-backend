@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -97,6 +98,23 @@ class ExpenseServiceTest {
         // Assert
         assertEquals(1, result.size());
         assertEquals(1L, result.get(0).getId());
+    }
+
+    @Test
+    void totalsShouldGroupActiveExpensesByCategoryWithinPeriod() {
+        // Arrange
+        Expense lunch = expense(2L, true);
+        lunch.setCategory("almuerzo");
+        Expense outOfPeriod = expense(3L, true);
+        outOfPeriod.setDate(LocalDate.of(2026, 8, 31));
+        when(expenseRepository.findAll()).thenReturn(List.of(
+                expense(1L, true), expense(4L, true), lunch, outOfPeriod, expense(5L, false)));
+
+        // Act
+        Map<String, Double> result = expenseService.getTotalsByCategory("2026-09-01", "2026-09-30");
+
+        // Assert
+        assertEquals(Map.of("almuerzo", 1000.0, "nafta", 2000.0), result);
     }
 
     private Expense expense(Long id, boolean active) {

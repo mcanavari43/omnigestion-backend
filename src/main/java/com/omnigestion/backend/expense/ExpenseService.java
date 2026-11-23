@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -125,10 +126,11 @@ public class ExpenseService {
         }
     }
 
-    public Map<String, Double> getTotalsByCategory() {
-        return expenseRepository.findAll().stream()
-                .filter(Expense::getActive)
-                .collect(Collectors.groupingBy(Expense::getCategory, Collectors.summingDouble(Expense::getAmount)));
+    // Totals of the active expenses per category within the optional date range (RF-27).
+    public Map<String, Double> getTotalsByCategory(String fromDate, String toDate) {
+        return filterExpenses(null, fromDate, toDate).stream()
+                .collect(Collectors.groupingBy(ExpenseDTO::getCategory, TreeMap::new,
+                        Collectors.summingDouble(ExpenseDTO::getAmount)));
     }
 
     private ExpenseDTO toDTO(Expense expense) {

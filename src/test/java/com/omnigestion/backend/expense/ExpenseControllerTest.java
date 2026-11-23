@@ -9,7 +9,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -54,6 +58,35 @@ class ExpenseControllerTest {
 
         // Assert
         verify(expenseService).deleteExpense(1L, "Carga duplicada");
+    }
+
+    @Test
+    void summaryWithoutExpenseViewShouldBeForbidden() {
+        // Arrange
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/expenses/summary");
+        request.setAttribute("userId", 5L);
+        when(userService.hasPermission(5L, "expense.view")).thenReturn(false);
+
+        // Act
+        assertThrows(ForbiddenException.class, () -> expenseController.getSummary(null, null, request));
+
+        // Assert
+        verify(expenseService, never()).getTotalsByCategory(any(), any());
+    }
+
+    @Test
+    void summaryWithExpenseViewShouldReturnTotals() {
+        // Arrange
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/expenses/summary");
+        request.setAttribute("userId", 1L);
+        when(userService.hasPermission(1L, "expense.view")).thenReturn(true);
+        when(expenseService.getTotalsByCategory("2026-09-01", "2026-09-30")).thenReturn(Map.of("nafta", 8000.0));
+
+        // Act
+        Map<String, Double> result = expenseController.getSummary("2026-09-01", "2026-09-30", request);
+
+        // Assert
+        assertEquals(Map.of("nafta", 8000.0), result);
     }
 
 }
