@@ -8,6 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -102,13 +103,27 @@ public class ExpenseService {
     }
 
     public List<ExpenseDTO> filterExpenses(String category, String fromDate, String toDate) {
+        // Parse up front so an invalid date is a 400 (IllegalArgumentException), not a 500
+        LocalDate from = parseFilterDate(fromDate);
+        LocalDate to = parseFilterDate(toDate);
         return expenseRepository.findAll().stream()
                 .filter(Expense::getActive)
                 .filter(e -> category == null || e.getCategory().equals(category.toLowerCase().trim()))
-                .filter(e -> fromDate == null || !e.getDate().isBefore(LocalDate.parse(fromDate)))
-                .filter(e -> toDate == null || !e.getDate().isAfter(LocalDate.parse(toDate)))
+                .filter(e -> from == null || !e.getDate().isBefore(from))
+                .filter(e -> to == null || !e.getDate().isAfter(to))
                 .map(this::toDTO)
                 .collect(Collectors.toList());
+    }
+
+    private static LocalDate parseFilterDate(String date) {
+        if (date == null || date.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(date.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Fecha inválida: " + date + " (formato AAAA-MM-DD)");
+        }
     }
 
     public ExpenseDTO uploadReceipt(Long id, MultipartFile file) {

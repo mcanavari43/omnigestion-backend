@@ -48,6 +48,17 @@ class ExpenseServiceTest {
     }
 
     @Test
+    void filterWithInvalidDateShouldFailAsBadRequest() {
+        // Act
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> expenseService.filterExpenses(null, "abc", null));
+
+        // Assert: IllegalArgumentException is mapped to 400 by GlobalExceptionHandler
+        assertEquals("Fecha inválida: abc (formato AAAA-MM-DD)", ex.getMessage());
+        verify(expenseRepository, never()).findAll();
+    }
+
+    @Test
     void deleteShouldDeactivateAndSaveReason() {
         // Arrange
         Expense expense = expense(1L, true);
