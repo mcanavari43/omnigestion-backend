@@ -28,7 +28,8 @@ public class ProductService {
     @Autowired
     private ImageStorage imageStorage;
 
-    public List<ProductDTO> listActiveProducts(String search) {
+    // Cost price is only for users who manage products; others get it as null.
+    public List<ProductDTO> listActiveProducts(String search, boolean includeCostPrice) {
         List<Product> products;
         if (search == null || search.isBlank()){
             products = productRepository.findAll().stream()
@@ -38,7 +39,13 @@ public class ProductService {
             products = productRepository.searchActive(search);
         }
         return products.stream()
-                .map(this::toDTO)
+                .map(product -> {
+                    ProductDTO dto = toDTO(product);
+                    if (!includeCostPrice) {
+                        dto.setCostPrice(null);
+                    }
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 

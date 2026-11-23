@@ -25,7 +25,7 @@ public class ProductController {
         if (!userService.hasPermission(userId, "product.view")) {
             throw new ForbiddenException("No tiene permiso para ver productos");
         }
-        return productService.listActiveProducts(search);
+        return productService.listActiveProducts(search, userService.hasPermission(userId, "product.edit"));
     }
 
     @GetMapping("/{id}/price-history")

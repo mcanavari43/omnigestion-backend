@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -119,6 +120,31 @@ class ProductServiceTest {
 
         // Assert
         assertEquals(List.of("cost_price", "sale_price"), result.stream().map(PriceHistoryDTO::getType).toList());
+    }
+
+    @Test
+    void listShouldHideCostPriceWhenNotAllowed() {
+        // Arrange
+        when(productRepository.findAll()).thenReturn(List.of(product(1L, 100.0, 60.0)));
+
+        // Act
+        List<ProductDTO> result = productService.listActiveProducts(null, false);
+
+        // Assert
+        assertNull(result.get(0).getCostPrice());
+        assertEquals(100.0, result.get(0).getSalePrice());
+    }
+
+    @Test
+    void listShouldIncludeCostPriceWhenAllowed() {
+        // Arrange
+        when(productRepository.findAll()).thenReturn(List.of(product(1L, 100.0, 60.0)));
+
+        // Act
+        List<ProductDTO> result = productService.listActiveProducts(null, true);
+
+        // Assert
+        assertEquals(60.0, result.get(0).getCostPrice());
     }
 
     private PriceHistory priceChange(String type, Double previousValue, Double newValue) {
