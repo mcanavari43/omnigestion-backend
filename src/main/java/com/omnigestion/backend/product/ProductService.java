@@ -119,6 +119,14 @@ public class ProductService {
         productRepository.save(product);
     }
 
+    // Price changes of a product, newest first (RF-06). Cost price entries are only for users who manage products.
+    public List<PriceHistoryDTO> getPriceHistory(Long productId, boolean includeCostPrice) {
+        return priceHistoryRepository.findByProductIdOrderByDateDesc(productId).stream()
+                .filter(history -> includeCostPrice || !"cost_price".equals(history.getType()))
+                .map(this::toPriceHistoryDTO)
+                .collect(Collectors.toList());
+    }
+
     private void registerPriceChange(Product product, String type, Double previousValue, Double newValue) {
         PriceHistory history = new PriceHistory();
         history.setProduct(product);
@@ -126,6 +134,15 @@ public class ProductService {
         history.setPreviousValue(previousValue);
         history.setNewValue(newValue);
         priceHistoryRepository.save(history);
+    }
+
+    private PriceHistoryDTO toPriceHistoryDTO(PriceHistory history) {
+        PriceHistoryDTO dto = new PriceHistoryDTO();
+        dto.setType(history.getType());
+        dto.setPreviousValue(history.getPreviousValue());
+        dto.setNewValue(history.getNewValue());
+        dto.setDate(history.getDate().toString());
+        return dto;
     }
 
     private ProductDTO toDTO(Product product){

@@ -28,6 +28,15 @@ public class ProductController {
         return productService.listActiveProducts(search);
     }
 
+    @GetMapping("/{id}/price-history")
+    public List<PriceHistoryDTO> getPriceHistory(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        if (!userService.hasPermission(userId, "product.view")) {
+            throw new ForbiddenException("No tiene permiso para ver productos");
+        }
+        return productService.getPriceHistory(id, userService.hasPermission(userId, "product.edit"));
+    }
+
     @PostMapping
     public ProductDTO createProduct(@RequestBody ProductDTO dto, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");

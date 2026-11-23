@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -89,6 +90,43 @@ class ProductServiceTest {
         // Assert
         assertEquals("Debe indicar el motivo de la eliminación", ex.getMessage());
         verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void priceHistoryShouldHideCostPriceWhenNotAllowed() {
+        // Arrange
+        when(priceHistoryRepository.findByProductIdOrderByDateDesc(1L))
+                .thenReturn(List.of(priceChange("cost_price", 60.0, 70.0), priceChange("sale_price", 100.0, 120.0)));
+
+        // Act
+        List<PriceHistoryDTO> result = productService.getPriceHistory(1L, false);
+
+        // Assert
+        assertEquals(1, result.size());
+        assertEquals("sale_price", result.get(0).getType());
+        assertEquals(100.0, result.get(0).getPreviousValue());
+        assertEquals(120.0, result.get(0).getNewValue());
+    }
+
+    @Test
+    void priceHistoryShouldIncludeCostPriceWhenAllowed() {
+        // Arrange
+        when(priceHistoryRepository.findByProductIdOrderByDateDesc(1L))
+                .thenReturn(List.of(priceChange("cost_price", 60.0, 70.0), priceChange("sale_price", 100.0, 120.0)));
+
+        // Act
+        List<PriceHistoryDTO> result = productService.getPriceHistory(1L, true);
+
+        // Assert
+        assertEquals(List.of("cost_price", "sale_price"), result.stream().map(PriceHistoryDTO::getType).toList());
+    }
+
+    private PriceHistory priceChange(String type, Double previousValue, Double newValue) {
+        PriceHistory history = new PriceHistory();
+        history.setType(type);
+        history.setPreviousValue(previousValue);
+        history.setNewValue(newValue);
+        return history;
     }
 
     private Product product(Long id, Double salePrice, Double costPrice) {
